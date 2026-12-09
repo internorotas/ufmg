@@ -277,3 +277,31 @@ describe('getLinhaNotRunningMessage', () => {
     expect(getLinhaNotRunningMessage('inexistente')).toBe('Linha não está circulando');
   });
 });
+
+
+describe('Férias de Verão 2026/2027', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    [2026, 12, 5, false, false, 'sabado'],
+    [2026, 12, 6, true, false, 'diasUteis'],
+    [2026, 12, 7, true, true, 'feriasRecessos'],
+    [2026, 12, 9, true, true, 'feriasRecessos'],
+    [2027, 1, 4, true, true, 'feriasRecessos'],
+    [2027, 2, 26, true, true, 'feriasRecessos'],
+    [2027, 2, 27, true, false, 'diasUteis'],
+    [2027, 2, 28, true, false, 'diasUteis'],
+    [2027, 3, 1, false, false, 'diasUteis'],
+  ] as const)('classifica %i/%i/%i', (year, month, day, vacation, show, category) => {
+    vi.mocked(timeMod.getSaoPauloNow).mockReturnValue(makeDay(year, month, day));
+    expect(shouldDisableRegularSchedules()).toBe(vacation);
+    expect(shouldShowVacationSchedules()).toBe(show);
+    expect(obterCategoriaDiaAtual()).toBe(category);
+    expect(isLineAvailableToday('feriasRecessos')).toBe(show);
+    if (vacation) {
+      expect(getCurrentSpecialPeriod()?.name).toBe('Férias de Verão 2026/2027');
+      expect(isLineAvailableToday('diasUteis')).toBe(false);
+      expect(isLineAvailableToday('sabado')).toBe(false);
+    }
+  });
+});
