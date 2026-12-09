@@ -1,3 +1,10 @@
+## [1.4.2](https://github.com/internorotas/ufmg/compare/v1.4.1...v1.4.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **calendario:** ativar férias de verão 2026/2027 ([111fb93](https://github.com/internorotas/ufmg/commit/111fb935d469767229553408d39ee0e9c330f0a2))
+
 ## [1.4.1](https://github.com/internorotas/ufmg/compare/v1.4.0...v1.4.1) (2026-05-28)
 
 
