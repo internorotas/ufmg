@@ -287,6 +287,32 @@ describe('getLinhaNotRunningMessage', () => {
   });
 });
 
+describe('Fallback de férias de verão 2026/2027', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    [2026, 12, 5, false],
+    [2026, 12, 6, true],
+    [2026, 12, 9, true],
+    [2027, 2, 28, true],
+    [2027, 3, 1, false],
+  ] as const)('classifica %i/%i/%i', (year, month, day, expected) => {
+    vi.mocked(timeMod.getSaoPauloNow).mockReturnValue(makeDay(year, month, day));
+    expect(shouldDisableRegularSchedules()).toBe(expected);
+  });
+
+  it('mantém o fallback em falha de rede', async () => {
+    vi.mocked(fetchSpecialPeriods).mockRejectedValue(new Error('offline'));
+    vi.mocked(timeMod.getSaoPauloNow).mockReturnValue(makeDay(2026, 12, 9));
+
+    await initSpecialPeriodsFromApi();
+
+    expect(getCurrentSpecialPeriod()?.name).toBe('Férias de Verão 2026/2027');
+    expect(shouldShowVacationSchedules()).toBe(true);
+    expect(isLineAvailableToday(CategoriaDia.DiasUteis)).toBe(false);
+  });
+});
+
 describe('initSpecialPeriodsFromApi', () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -306,5 +332,32 @@ describe('initSpecialPeriodsFromApi', () => {
     expect(getCurrentCalendarPeriod()?.name).toBe('Feriado: Independência do Brasil');
     expect(getCurrentSpecialPeriod()).toBeNull();
     expect(isHolidayToday()).toBe(true);
+  });
+
+  it('não anuncia circulação de férias em feriado dentro do período', async () => {
+    vi.mocked(fetchSpecialPeriods).mockResolvedValue([
+      {
+        nome: 'Férias de Verão 2026/2027',
+        tipo: 'ferias',
+        dataInicio: '2026-12-06T00:00:00.000Z',
+        dataFim: '2027-02-28T23:59:59.999Z',
+      },
+      {
+        nome: 'Feriado: Natal',
+        tipo: 'feriado',
+        dataInicio: '2026-12-25T00:00:00.000Z',
+        dataFim: '2026-12-25T00:00:00.000Z',
+      },
+    ]);
+    vi.mocked(timeMod.getSaoPauloNow).mockReturnValue(makeDay(2026, 12, 25));
+
+    await initSpecialPeriodsFromApi();
+
+    expect(isHolidayToday()).toBe(true);
+    expect(shouldShowVacationSchedules()).toBe(false);
+    expect(isLineAvailableToday(CategoriaDia.FeriasERecessos)).toBe(false);
+    expect(getLinhaNotRunningMessage(CategoriaDia.FeriasERecessos)).toBe(
+      'Linha não circula em feriado',
+    );
   });
 });

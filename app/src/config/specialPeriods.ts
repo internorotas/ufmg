@@ -7,6 +7,7 @@
 
 import { getSaoPauloDayOfWeek, getSaoPauloNow, toSaoPauloDate } from '../lib/time';
 import { fetchSpecialPeriods } from '../services/api/specialPeriodsApi';
+import { tenantConfig } from '../tenants/tenantConfig';
 import { CategoriaDia } from '../types/data.types';
 
 export interface SpecialPeriod {
@@ -41,12 +42,20 @@ export const SPECIAL_PERIODS: SpecialPeriod[] = [
     endDate: new Date(2026, 7, 2),
     isActive: true,
   },
+  {
+    name: 'Férias de Verão 2026/2027',
+    tipo: 'ferias',
+    description: 'Período de férias e recessos',
+    startDate: new Date(2026, 11, 6),
+    endDate: new Date(2027, 1, 28),
+    isActive: true,
+  },
 ];
 
 let runtimePeriods: SpecialPeriod[] | null = null;
 
 function currentPeriods(): SpecialPeriod[] {
-  return runtimePeriods ?? SPECIAL_PERIODS;
+  return runtimePeriods ?? (tenantConfig.slug === 'ufmg' ? SPECIAL_PERIODS : []);
 }
 
 function parseCalendarDate(value: string): Date {
@@ -146,7 +155,7 @@ export function isWeekday(): boolean {
  */
 export function shouldShowVacationSchedules(): boolean {
   const specialPeriod = getCurrentSpecialPeriod();
-  return specialPeriod !== null && isWeekday();
+  return specialPeriod !== null && isWeekday() && !isHolidayToday();
 }
 
 /**
@@ -187,7 +196,8 @@ export function isLineAvailableToday(categoriaDia: CategoriaDia): boolean {
     (categoriaDia === CategoriaDia.FeriasERecessos &&
       isInVacationPeriod &&
       !isSaturday &&
-      !isSunday)
+      !isSunday &&
+      !isHoliday)
   );
 }
 
@@ -213,6 +223,7 @@ export function getLinhaNotRunningMessage(categoriaDia: CategoriaDia): string {
       if (isHoliday) return 'Linha não circula em feriado';
       return 'Linha circula apenas aos sábados';
     case CategoriaDia.FeriasERecessos:
+      if (isHoliday) return 'Linha não circula em feriado';
       if (!isInVacationPeriod) return 'Linha circula apenas durante férias';
       if (isSaturday || isSunday) return 'Linha não circula em fins de semana';
       break;
