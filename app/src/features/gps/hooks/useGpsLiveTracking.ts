@@ -63,9 +63,10 @@ export function useGpsLiveTracking(linhaId: string | null): GpsLiveState {
     let pollTimer: ReturnType<typeof setTimeout> | null = null;
     let cancelled = false;
     let pollScheduled = false;
+    let socketConnected = false;
 
     const schedulePoll = (delayMs: number) => {
-      if (cancelled) return;
+      if (cancelled || socketConnected) return;
       if (pollTimer) clearTimeout(pollTimer);
       pollScheduled = true;
       pollTimer = setTimeout(() => {
@@ -183,28 +184,26 @@ export function useGpsLiveTracking(linhaId: string | null): GpsLiveState {
     };
 
     const handleConnect = () => {
+      socketConnected = true;
       setHasConnectionError(false);
       // Conexão saudável — interrompe o polling de fallback.
       stopPoll();
     };
 
     const handleConnectError = () => {
+      socketConnected = false;
       // Socket ainda tentando conectar (ou reconectar) — mantém posição
       // atualizada via polling HTTP enquanto isso.
       if (!pollScheduled) schedulePoll(POLL_INTERVAL_MS);
     };
 
     const handleDisconnect = () => {
+      socketConnected = false;
       if (!pollScheduled) schedulePoll(POLL_INTERVAL_MS);
     };
 
     const handleReconnectAttempt = () => {
       if (!pollScheduled) schedulePoll(POLL_INTERVAL_MS);
-    };
-
-    const handleReconnect = () => {
-      setHasConnectionError(false);
-      stopPoll();
     };
 
     const handleReconnectFailed = () => {
@@ -217,7 +216,7 @@ export function useGpsLiveTracking(linhaId: string | null): GpsLiveState {
     socket.on('connect_error', handleConnectError);
     socket.on('disconnect', handleDisconnect);
     socket.io.on('reconnect_attempt', handleReconnectAttempt);
-    socket.io.on('reconnect', handleReconnect);
+    socket.io.on('reconnect', handleConnect);
     socket.io.on('reconnect_failed', handleReconnectFailed);
 
     return () => {
@@ -228,7 +227,7 @@ export function useGpsLiveTracking(linhaId: string | null): GpsLiveState {
       socket.off('connect_error', handleConnectError);
       socket.off('disconnect', handleDisconnect);
       socket.io.off('reconnect_attempt', handleReconnectAttempt);
-      socket.io.off('reconnect', handleReconnect);
+      socket.io.off('reconnect', handleConnect);
       socket.io.off('reconnect_failed', handleReconnectFailed);
       socket.disconnect();
       setPosition(null);

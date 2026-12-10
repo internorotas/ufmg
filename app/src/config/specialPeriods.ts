@@ -6,7 +6,8 @@
  */
 
 import { getSaoPauloDayOfWeek, getSaoPauloNow, toSaoPauloDate } from '../lib/time';
-import { fetchSpecialPeriods } from '../services/api/specialPeriodsApi';
+import { type CalendarCoverage, fetchSpecialPeriods } from '../services/api/specialPeriodsApi';
+import { tenantConfig } from '../tenants/tenantConfig';
 import { CategoriaDia } from '../types/data.types';
 
 export interface SpecialPeriod {
@@ -41,17 +42,35 @@ export const SPECIAL_PERIODS: SpecialPeriod[] = [
     endDate: new Date(2026, 7, 2),
     isActive: true,
   },
+  {
+    name: 'Férias de Verão 2026/2027',
+    tipo: 'ferias',
+    description: 'Período de férias e recessos',
+    startDate: new Date(2026, 11, 6),
+    endDate: new Date(2027, 1, 28),
+    isActive: true,
+  },
 ];
 
 let runtimePeriods: SpecialPeriod[] | null = null;
+let latestRequest = 0;
+export type CalendarStatus = CalendarCoverage | 'erro';
+let calendarStatus: CalendarStatus = 'desconhecida';
 
 function currentPeriods(): SpecialPeriod[] {
-  return runtimePeriods ?? SPECIAL_PERIODS;
+  return runtimePeriods ?? (tenantConfig.slug === 'ufmg' ? SPECIAL_PERIODS : []);
 }
 
 function parseCalendarDate(value: string): Date {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(value)) {
+    throw new Error('Data de calendário inválida');
+  }
   const [year, month, day] = value.slice(0, 10).split('-').map(Number);
-  return new Date(year, month - 1, day);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    throw new Error('Data de calendário inválida');
+  }
+  return date;
 }
 
 /**
@@ -60,9 +79,11 @@ function parseCalendarDate(value: string): Date {
  * Deve ser chamada uma vez na inicialização do app. Falhas de
  * rede são silenciosas — o fallback hardcoded continua valendo.
  */
-export async function initSpecialPeriodsFromApi(): Promise<void> {
+export async function initSpecialPeriodsFromApi(): Promise<CalendarStatus> {
+  const request = ++latestRequest;
   try {
-    const items = await fetchSpecialPeriods();
+    const snapshot = await fetchSpecialPeriods();
+    const items = snapshot.periodos;
     const periods: SpecialPeriod[] = [];
 
     for (const item of items) {
@@ -70,20 +91,33 @@ export async function initSpecialPeriodsFromApi(): Promise<void> {
         continue;
       }
 
+      const startDate = parseCalendarDate(item.dataInicio);
+      const endDate = parseCalendarDate(item.dataFim);
+      if (startDate > endDate || typeof item.nome !== 'string' || !item.nome.trim()) {
+        throw new Error('Período de calendário inválido');
+      }
       periods.push({
         name: item.nome,
         tipo: item.tipo,
         description: item.nome,
-        startDate: parseCalendarDate(item.dataInicio),
-        endDate: parseCalendarDate(item.dataFim),
+        startDate,
+        endDate,
         isActive: true,
       });
     }
 
-    runtimePeriods = periods;
+    // Uma resposta antiga não pode desfazer um snapshot mais recente, inclusive vazio.
+    if (request === latestRequest) {
+      runtimePeriods = periods;
+      calendarStatus = ['completa', 'parcial', 'desconhecida'].includes(snapshot.cobertura ?? '')
+        ? (snapshot.cobertura ?? 'desconhecida')
+        : 'desconhecida';
+    }
   } catch {
-    // Mantém o fallback estático (SPECIAL_PERIODS / sem feriados isolados).
+    // Preserva a última resposta válida ou o fallback inicial; nunca publica um snapshot inválido.
+    if (request === latestRequest) calendarStatus = 'erro';
   }
+  return calendarStatus;
 }
 
 /**
@@ -128,7 +162,10 @@ export function getCurrentCalendarPeriod(): SpecialPeriod | null {
  * @returns {SpecialPeriod | null} O período especial ativo ou null se não houver nenhum
  */
 export function getCurrentSpecialPeriod(): SpecialPeriod | null {
-  return findCurrentPeriod(currentPeriods().filter((period) => period.tipo !== 'feriado'));
+  const periods = currentPeriods().filter((period) => period.tipo !== 'feriado');
+  return findCurrentPeriod(
+    [...periods].sort((a, b) => Number(b.tipo === 'recesso') - Number(a.tipo === 'recesso')),
+  );
 }
 
 /**
@@ -146,7 +183,7 @@ export function isWeekday(): boolean {
  */
 export function shouldShowVacationSchedules(): boolean {
   const specialPeriod = getCurrentSpecialPeriod();
-  return specialPeriod !== null && isWeekday();
+  return specialPeriod !== null && isWeekday() && !isHolidayToday();
 }
 
 /**
@@ -187,7 +224,8 @@ export function isLineAvailableToday(categoriaDia: CategoriaDia): boolean {
     (categoriaDia === CategoriaDia.FeriasERecessos &&
       isInVacationPeriod &&
       !isSaturday &&
-      !isSunday)
+      !isSunday &&
+      !isHoliday)
   );
 }
 
@@ -203,16 +241,17 @@ export function getLinhaNotRunningMessage(categoriaDia: CategoriaDia): string {
 
   switch (categoriaDia) {
     case CategoriaDia.DiasUteis:
-      if (isInVacationPeriod) return 'Linha suspensa durante férias';
       if (isHoliday) return 'Linha não circula em feriado';
+      if (isInVacationPeriod) return 'Linha suspensa durante férias';
       if (isSaturday) return 'Linha não circula aos sábados';
       if (isSunday) return 'Linha não circula aos domingos';
       break;
     case CategoriaDia.Sabado:
-      if (isInVacationPeriod) return 'Linha suspensa durante férias';
       if (isHoliday) return 'Linha não circula em feriado';
+      if (isInVacationPeriod) return 'Linha suspensa durante férias';
       return 'Linha circula apenas aos sábados';
     case CategoriaDia.FeriasERecessos:
+      if (isHoliday) return 'Linha não circula em feriado';
       if (!isInVacationPeriod) return 'Linha circula apenas durante férias';
       if (isSaturday || isSunday) return 'Linha não circula em fins de semana';
       break;

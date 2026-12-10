@@ -7,7 +7,7 @@
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useDebounce } from 'use-debounce';
-import { getCurrentSpecialPeriod } from '../config/specialPeriods';
+import { getCurrentSpecialPeriod, isLineAvailableToday } from '../config/specialPeriods';
 import { getSaoPauloDayOfWeek, getSaoPauloNow } from '../lib/time';
 import { converterHoraParaMinutos, obterHorariosLinhaNoDia, obterStatusLinha } from '../lib/utils';
 import {
@@ -65,7 +65,9 @@ export function getActiveCategoryLinhas(linhasData: CategoriaLinhas): Linha[] {
   // Domingo: nenhuma categoria de serviço roda — retorna vazio para não mostrar ônibus no mapa
   if (today === 0) return [];
   const idx = getInitialCategory(linhasData);
-  return linhasData.categoriasDias[idx]?.linhas ?? [];
+  return (linhasData.categoriasDias[idx]?.linhas ?? []).filter((linha) =>
+    isLineAvailableToday(linha.categoriaDia),
+  );
 }
 
 function getInitialCategory(linhasData: CategoriaLinhas): number {
