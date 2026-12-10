@@ -59,8 +59,15 @@ function currentPeriods(): SpecialPeriod[] {
 }
 
 function parseCalendarDate(value: string): Date {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(value)) {
+    throw new Error('Data de calendário inválida');
+  }
   const [year, month, day] = value.slice(0, 10).split('-').map(Number);
-  return new Date(year, month - 1, day);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    throw new Error('Data de calendário inválida');
+  }
+  return date;
 }
 
 /**
@@ -79,19 +86,24 @@ export async function initSpecialPeriodsFromApi(): Promise<void> {
         continue;
       }
 
+      const startDate = parseCalendarDate(item.dataInicio);
+      const endDate = parseCalendarDate(item.dataFim);
+      if (startDate > endDate || typeof item.nome !== 'string' || !item.nome.trim()) {
+        throw new Error('Período de calendário inválido');
+      }
       periods.push({
         name: item.nome,
         tipo: item.tipo,
         description: item.nome,
-        startDate: parseCalendarDate(item.dataInicio),
-        endDate: parseCalendarDate(item.dataFim),
+        startDate,
+        endDate,
         isActive: true,
       });
     }
 
     runtimePeriods = periods;
   } catch {
-    // Mantém o fallback estático (SPECIAL_PERIODS / sem feriados isolados).
+    // Preserva a última resposta válida ou o fallback inicial; nunca publica um snapshot inválido.
   }
 }
 
@@ -137,7 +149,8 @@ export function getCurrentCalendarPeriod(): SpecialPeriod | null {
  * @returns {SpecialPeriod | null} O período especial ativo ou null se não houver nenhum
  */
 export function getCurrentSpecialPeriod(): SpecialPeriod | null {
-  return findCurrentPeriod(currentPeriods().filter((period) => period.tipo !== 'feriado'));
+  const periods = currentPeriods().filter((period) => period.tipo !== 'feriado');
+  return findCurrentPeriod([...periods].sort((a, b) => Number(b.tipo === 'recesso') - Number(a.tipo === 'recesso')));
 }
 
 /**
@@ -213,14 +226,14 @@ export function getLinhaNotRunningMessage(categoriaDia: CategoriaDia): string {
 
   switch (categoriaDia) {
     case CategoriaDia.DiasUteis:
-      if (isInVacationPeriod) return 'Linha suspensa durante férias';
       if (isHoliday) return 'Linha não circula em feriado';
+      if (isInVacationPeriod) return 'Linha suspensa durante férias';
       if (isSaturday) return 'Linha não circula aos sábados';
       if (isSunday) return 'Linha não circula aos domingos';
       break;
     case CategoriaDia.Sabado:
-      if (isInVacationPeriod) return 'Linha suspensa durante férias';
       if (isHoliday) return 'Linha não circula em feriado';
+      if (isInVacationPeriod) return 'Linha suspensa durante férias';
       return 'Linha circula apenas aos sábados';
     case CategoriaDia.FeriasERecessos:
       if (isHoliday) return 'Linha não circula em feriado';
