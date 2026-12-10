@@ -557,8 +557,11 @@ function AppContent() {
   }, [handleInactivityTimeout, trackEvent]);
 
   const linhasAtivas = useMemo(
-    () => (linhasData && !isOfflineDataFallback ? getActiveCategoryLinhas(linhasData) : []),
-    [linhasData, isOfflineDataFallback],
+    () =>
+      linhasData && !isOfflineDataFallback && isCalendarReady
+        ? getActiveCategoryLinhas(linhasData)
+        : [],
+    [linhasData, isOfflineDataFallback, isCalendarReady],
   );
 
   const handleInfoBannerDismiss = useCallback(() => {
