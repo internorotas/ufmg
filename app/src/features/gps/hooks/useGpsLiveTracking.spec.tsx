@@ -165,7 +165,16 @@ describe('useGpsLiveTracking', () => {
         { getState: () => ({ accessToken: 'jwt-abc' }) },
       ),
     }));
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(404, null));
+    let finishBootstrap: (response: Response) => void = () => {
+      throw new Error('Bootstrap HTTP não iniciado');
+    };
+    const bootstrap = new Promise<Response>((resolve) => {
+      finishBootstrap = resolve;
+    });
+    const fetchMock = vi
+      .fn()
+      .mockReturnValueOnce(bootstrap)
+      .mockResolvedValue(jsonResponse(404, null));
     vi.stubGlobal('fetch', fetchMock);
 
     const { useGpsLiveTracking } = await import('./useGpsLiveTracking');
@@ -176,8 +185,9 @@ describe('useGpsLiveTracking', () => {
         await act(async () => {});
         expect(fetchMock).toHaveBeenCalledTimes(1);
 
-        act(() => {
+        await act(async () => {
           fakeSocket.__emit('connect');
+          finishBootstrap(jsonResponse(404, null));
         });
         await act(async () => {
           await vi.advanceTimersByTimeAsync(10_000);
