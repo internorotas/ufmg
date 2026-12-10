@@ -45,6 +45,7 @@ describe('useGpsLiveTracking', () => {
     vi.resetModules();
     vi.restoreAllMocks();
     vi.stubEnv('VITE_API_URL', 'https://api.example.test');
+    vi.doMock('@/hooks/useApiAvailability', () => ({ getApiStatus: () => 'healthy' }));
   });
 
   afterEach(() => {
@@ -85,8 +86,11 @@ describe('useGpsLiveTracking', () => {
     const ioMock = vi.fn().mockReturnValue(fakeSocket);
     vi.doMock('socket.io-client', () => ({ io: ioMock }));
     vi.doMock('@/features/auth/store/authStore', () => ({
-      useAuthStore: (selector: (s: { accessToken: string | null }) => unknown) =>
-        selector({ accessToken: 'jwt-abc' }),
+      useAuthStore: Object.assign(
+        (selector: (s: { accessToken: string | null }) => unknown) =>
+          selector({ accessToken: 'jwt-abc' }),
+        { getState: () => ({ accessToken: 'jwt-abc' }) },
+      ),
     }));
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(404, null)));
 
@@ -106,8 +110,11 @@ describe('useGpsLiveTracking', () => {
     const fakeSocket = createFakeSocket();
     vi.doMock('socket.io-client', () => ({ io: vi.fn().mockReturnValue(fakeSocket) }));
     vi.doMock('@/features/auth/store/authStore', () => ({
-      useAuthStore: (selector: (s: { accessToken: string | null }) => unknown) =>
-        selector({ accessToken: 'jwt-abc' }),
+      useAuthStore: Object.assign(
+        (selector: (s: { accessToken: string | null }) => unknown) =>
+          selector({ accessToken: 'jwt-abc' }),
+        { getState: () => ({ accessToken: 'jwt-abc' }) },
+      ),
     }));
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(404, null)));
 
@@ -152,8 +159,11 @@ describe('useGpsLiveTracking', () => {
     const fakeSocket = createFakeSocket();
     vi.doMock('socket.io-client', () => ({ io: vi.fn().mockReturnValue(fakeSocket) }));
     vi.doMock('@/features/auth/store/authStore', () => ({
-      useAuthStore: (selector: (s: { accessToken: string | null }) => unknown) =>
-        selector({ accessToken: 'jwt-abc' }),
+      useAuthStore: Object.assign(
+        (selector: (s: { accessToken: string | null }) => unknown) =>
+          selector({ accessToken: 'jwt-abc' }),
+        { getState: () => ({ accessToken: 'jwt-abc' }) },
+      ),
     }));
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(404, null));
     vi.stubGlobal('fetch', fetchMock);
@@ -193,8 +203,11 @@ describe('useGpsLiveTracking', () => {
     const fakeSocket = createFakeSocket();
     vi.doMock('socket.io-client', () => ({ io: vi.fn().mockReturnValue(fakeSocket) }));
     vi.doMock('@/features/auth/store/authStore', () => ({
-      useAuthStore: (selector: (s: { accessToken: string | null }) => unknown) =>
-        selector({ accessToken: 'jwt-abc' }),
+      useAuthStore: Object.assign(
+        (selector: (s: { accessToken: string | null }) => unknown) =>
+          selector({ accessToken: 'jwt-abc' }),
+        { getState: () => ({ accessToken: 'jwt-abc' }) },
+      ),
     }));
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(404, null)));
 
