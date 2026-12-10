@@ -159,20 +159,35 @@ describe('useGpsLiveTracking', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const { useGpsLiveTracking } = await import('./useGpsLiveTracking');
-    const { unmount } = renderHook(() => useGpsLiveTracking('5102'));
+    vi.useFakeTimers();
+    try {
+      const { unmount } = renderHook(() => useGpsLiveTracking('5102'));
+      try {
+        await act(async () => {});
+        expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+        act(() => {
+          fakeSocket.__emit('connect');
+        });
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(10_000);
+        });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    act(() => {
-      fakeSocket.__emit('disconnect');
-    });
-
-    // Fallback de polling reagenda uma nova chamada HTTP.
-    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(1), {
-      timeout: 15_000,
-    });
-    unmount();
-  }, 20_000);
+        act(() => {
+          fakeSocket.__emit('disconnect');
+        });
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(10_000);
+        });
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+      } finally {
+        unmount();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it('cleanup remove listeners do socket e do Manager e desconecta', async () => {
     const fakeSocket = createFakeSocket();
