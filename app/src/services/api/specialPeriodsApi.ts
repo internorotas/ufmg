@@ -7,7 +7,14 @@ export interface SpecialPeriodApiItem {
   dataFim: string;
 }
 
-export async function fetchSpecialPeriods(): Promise<SpecialPeriodApiItem[]> {
+export type CalendarCoverage = 'completa' | 'parcial' | 'desconhecida';
+
+export interface SpecialPeriodsSnapshot {
+  periodos: SpecialPeriodApiItem[];
+  cobertura?: CalendarCoverage;
+}
+
+export async function fetchSpecialPeriods(): Promise<SpecialPeriodsSnapshot> {
   const endpoint = resolveApiEndpoint('/v1/transit/special-periods');
   const headers = withTenantHeaders({ Accept: 'application/json' });
 
@@ -23,6 +30,5 @@ export async function fetchSpecialPeriods(): Promise<SpecialPeriodApiItem[]> {
     throw new Error(`Erro HTTP ${response.status} ao buscar períodos especiais`);
   }
 
-  const body = (await response.json()) as { periodos: SpecialPeriodApiItem[] };
-  return body.periodos;
+  return (await response.json()) as SpecialPeriodsSnapshot;
 }

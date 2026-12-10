@@ -11,6 +11,7 @@ import { OfflineToast } from './components/app/OfflineToast';
 import { InactivityWarningDialog } from './components/auth/InactivityWarningDialog';
 import { BetaBanner } from './components/BetaBanner';
 import { CalendarBanner } from './components/CalendarBanner';
+import { CalendarCoverageBanner } from './components/CalendarCoverageBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { InfoBanner } from './components/InfoBanner';
 import { LegalModal } from './components/legal/LegalModal';
@@ -19,7 +20,11 @@ import { OfflineBanner } from './components/OfflineBanner';
 import { OnboardingModal } from './components/OnboardingModal';
 import { ProfileSheet } from './components/profile/ProfileSheet';
 import { GA_MEASUREMENT_ID } from './config/analytics';
-import { getCurrentCalendarPeriod, initSpecialPeriodsFromApi } from './config/specialPeriods';
+import {
+  type CalendarStatus,
+  getCurrentCalendarPeriod,
+  initSpecialPeriodsFromApi,
+} from './config/specialPeriods';
 import { LocationProvider, useLocationContext } from './contexts/LocationContext';
 import { NotificacaoProvider } from './contexts/NotificacaoContext';
 import { RotasProvider, useRotas } from './contexts/RotasContext';
@@ -204,7 +209,8 @@ function AppContent() {
   const [calendarBannerDismissed, setCalendarBannerDismissed] = useState(
     () => sessionStorage.getItem('calendar-banner-dismissed') === '1',
   );
-  const [isCalendarReady, setIsCalendarReady] = useState(false);
+  const [calendarStatus, setCalendarStatus] = useState<CalendarStatus | 'carregando'>('carregando');
+  const isCalendarReady = calendarStatus !== 'carregando';
   const currentCalendarPeriod = getCurrentCalendarPeriod();
   const [gpsWarning, setGpsWarning] = useState<{
     distanceMeters: number;
@@ -214,8 +220,8 @@ function AppContent() {
   const [authFeedbackMessage, setAuthFeedbackMessage] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
-    void initSpecialPeriodsFromApi().finally(() => {
-      if (active) setIsCalendarReady(true);
+    void initSpecialPeriodsFromApi().then((status) => {
+      if (active) setCalendarStatus(status);
     });
     return () => {
       active = false;
@@ -683,6 +689,11 @@ function AppContent() {
               aria-live="polite"
               className="pointer-events-none absolute left-16 right-3 top-3 z-(--z-banner) flex flex-col gap-2 md:left-auto md:w-full md:max-w-lg"
             >
+              {hasSeenOnboarding && (
+                <div className="pointer-events-auto">
+                  <CalendarCoverageBanner status={calendarStatus} />
+                </div>
+              )}
               {hasSeenOnboarding && currentCalendarPeriod && !calendarBannerDismissed && (
                 <div className="pointer-events-auto">
                   <CalendarBanner

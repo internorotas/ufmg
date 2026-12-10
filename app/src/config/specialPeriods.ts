@@ -6,7 +6,7 @@
  */
 
 import { getSaoPauloDayOfWeek, getSaoPauloNow, toSaoPauloDate } from '../lib/time';
-import { fetchSpecialPeriods } from '../services/api/specialPeriodsApi';
+import { type CalendarCoverage, fetchSpecialPeriods } from '../services/api/specialPeriodsApi';
 import { tenantConfig } from '../tenants/tenantConfig';
 import { CategoriaDia } from '../types/data.types';
 
@@ -54,6 +54,8 @@ export const SPECIAL_PERIODS: SpecialPeriod[] = [
 
 let runtimePeriods: SpecialPeriod[] | null = null;
 let latestRequest = 0;
+export type CalendarStatus = CalendarCoverage | 'erro';
+let calendarStatus: CalendarStatus = 'desconhecida';
 
 function currentPeriods(): SpecialPeriod[] {
   return runtimePeriods ?? (tenantConfig.slug === 'ufmg' ? SPECIAL_PERIODS : []);
@@ -77,10 +79,11 @@ function parseCalendarDate(value: string): Date {
  * Deve ser chamada uma vez na inicialização do app. Falhas de
  * rede são silenciosas — o fallback hardcoded continua valendo.
  */
-export async function initSpecialPeriodsFromApi(): Promise<void> {
+export async function initSpecialPeriodsFromApi(): Promise<CalendarStatus> {
   const request = ++latestRequest;
   try {
-    const items = await fetchSpecialPeriods();
+    const snapshot = await fetchSpecialPeriods();
+    const items = snapshot.periodos;
     const periods: SpecialPeriod[] = [];
 
     for (const item of items) {
@@ -104,10 +107,17 @@ export async function initSpecialPeriodsFromApi(): Promise<void> {
     }
 
     // Uma resposta antiga não pode desfazer um snapshot mais recente, inclusive vazio.
-    if (request === latestRequest) runtimePeriods = periods;
+    if (request === latestRequest) {
+      runtimePeriods = periods;
+      calendarStatus = ['completa', 'parcial', 'desconhecida'].includes(snapshot.cobertura ?? '')
+        ? (snapshot.cobertura ?? 'desconhecida')
+        : 'desconhecida';
+    }
   } catch {
     // Preserva a última resposta válida ou o fallback inicial; nunca publica um snapshot inválido.
+    if (request === latestRequest) calendarStatus = 'erro';
   }
+  return calendarStatus;
 }
 
 /**
