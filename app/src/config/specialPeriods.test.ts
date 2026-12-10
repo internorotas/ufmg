@@ -16,10 +16,7 @@ vi.mock('../services/api/specialPeriodsApi', () => ({
 }));
 
 import * as timeMod from '../lib/time';
-import {
-  fetchSpecialPeriods,
-  type SpecialPeriodApiItem,
-} from '../services/api/specialPeriodsApi';
+import { fetchSpecialPeriods, type SpecialPeriodApiItem } from '../services/api/specialPeriodsApi';
 import { CategoriaDia } from '../types/data.types';
 import {
   getCurrentCalendarPeriod,
