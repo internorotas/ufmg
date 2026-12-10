@@ -150,7 +150,9 @@ export function getCurrentCalendarPeriod(): SpecialPeriod | null {
  */
 export function getCurrentSpecialPeriod(): SpecialPeriod | null {
   const periods = currentPeriods().filter((period) => period.tipo !== 'feriado');
-  return findCurrentPeriod([...periods].sort((a, b) => Number(b.tipo === 'recesso') - Number(a.tipo === 'recesso')));
+  return findCurrentPeriod(
+    [...periods].sort((a, b) => Number(b.tipo === 'recesso') - Number(a.tipo === 'recesso')),
+  );
 }
 
 /**
