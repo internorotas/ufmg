@@ -53,6 +53,7 @@ export const SPECIAL_PERIODS: SpecialPeriod[] = [
 ];
 
 let runtimePeriods: SpecialPeriod[] | null = null;
+let latestRequest = 0;
 
 function currentPeriods(): SpecialPeriod[] {
   return runtimePeriods ?? (tenantConfig.slug === 'ufmg' ? SPECIAL_PERIODS : []);
@@ -77,6 +78,7 @@ function parseCalendarDate(value: string): Date {
  * rede são silenciosas — o fallback hardcoded continua valendo.
  */
 export async function initSpecialPeriodsFromApi(): Promise<void> {
+  const request = ++latestRequest;
   try {
     const items = await fetchSpecialPeriods();
     const periods: SpecialPeriod[] = [];
@@ -101,7 +103,8 @@ export async function initSpecialPeriodsFromApi(): Promise<void> {
       });
     }
 
-    runtimePeriods = periods;
+    // Uma resposta antiga não pode desfazer um snapshot mais recente, inclusive vazio.
+    if (request === latestRequest) runtimePeriods = periods;
   } catch {
     // Preserva a última resposta válida ou o fallback inicial; nunca publica um snapshot inválido.
   }

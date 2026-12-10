@@ -16,7 +16,10 @@ vi.mock('../services/api/specialPeriodsApi', () => ({
 }));
 
 import * as timeMod from '../lib/time';
-import { fetchSpecialPeriods } from '../services/api/specialPeriodsApi';
+import {
+  fetchSpecialPeriods,
+  type SpecialPeriodApiItem,
+} from '../services/api/specialPeriodsApi';
 import { CategoriaDia } from '../types/data.types';
 import {
   getCurrentCalendarPeriod,
@@ -393,5 +396,27 @@ describe('Snapshots de calendário', () => {
     await initSpecialPeriodsFromApi();
     expect(getCurrentCalendarPeriod()?.name).toBe('Recesso');
     expect(getCurrentSpecialPeriod()?.name).toBe('Recesso');
+  });
+});
+
+describe('Ordem dos snapshots de calendário', () => {
+  it('não restaura um período removido quando uma resposta antiga chega depois', async () => {
+    vi.mocked(timeMod.getSaoPauloNow).mockReturnValue(makeDay(2027, 1, 2));
+    let resolveOld!: (items: SpecialPeriodApiItem[]) => void;
+    vi.mocked(fetchSpecialPeriods).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveOld = resolve;
+      }),
+    );
+    const oldRequest = initSpecialPeriodsFromApi();
+
+    vi.mocked(fetchSpecialPeriods).mockResolvedValueOnce([]);
+    await initSpecialPeriodsFromApi();
+    resolveOld([
+      { nome: 'Férias antigas', tipo: 'ferias', dataInicio: '2026-12-06', dataFim: '2027-02-28' },
+    ]);
+    await oldRequest;
+
+    expect(getCurrentSpecialPeriod()).toBeNull();
   });
 });
