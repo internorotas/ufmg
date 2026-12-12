@@ -63,3 +63,7 @@ jobs:
 
       - name: Build app
         run: pnpm build
+
+      - name: Verify homologation build
+        if: github.base_ref == 'homolog' || github.ref == 'refs/heads/homolog'
+        run: pnpm --dir app build:hml

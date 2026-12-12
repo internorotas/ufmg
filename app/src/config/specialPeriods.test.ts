@@ -16,7 +16,7 @@ vi.mock('../services/api/specialPeriodsApi', () => ({
 }));
 
 import * as timeMod from '../lib/time';
-import { fetchSpecialPeriods } from '../services/api/specialPeriodsApi';
+import { fetchSpecialPeriods, type SpecialPeriodApiItem } from '../services/api/specialPeriodsApi';
 import { CategoriaDia } from '../types/data.types';
 import {
   getCurrentCalendarPeriod,
@@ -287,18 +287,46 @@ describe('getLinhaNotRunningMessage', () => {
   });
 });
 
+describe('Fallback de férias de verão 2026/2027', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    [2026, 12, 5, false],
+    [2026, 12, 6, true],
+    [2026, 12, 9, true],
+    [2027, 2, 28, true],
+    [2027, 3, 1, false],
+  ] as const)('classifica %i/%i/%i', (year, month, day, expected) => {
+    vi.mocked(timeMod.getSaoPauloNow).mockReturnValue(makeDay(year, month, day));
+    expect(shouldDisableRegularSchedules()).toBe(expected);
+  });
+
+  it('mantém o fallback em falha de rede', async () => {
+    vi.mocked(fetchSpecialPeriods).mockRejectedValue(new Error('offline'));
+    vi.mocked(timeMod.getSaoPauloNow).mockReturnValue(makeDay(2026, 12, 9));
+
+    await initSpecialPeriodsFromApi();
+
+    expect(getCurrentSpecialPeriod()?.name).toBe('Férias de Verão 2026/2027');
+    expect(shouldShowVacationSchedules()).toBe(true);
+    expect(isLineAvailableToday(CategoriaDia.DiasUteis)).toBe(false);
+  });
+});
+
 describe('initSpecialPeriodsFromApi', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('preserva a data de calendário UTC e expõe o feriado atual', async () => {
-    vi.mocked(fetchSpecialPeriods).mockResolvedValue([
-      {
-        nome: 'Feriado: Independência do Brasil',
-        tipo: 'feriado',
-        dataInicio: '2026-09-07T00:00:00.000Z',
-        dataFim: '2026-09-07T00:00:00.000Z',
-      },
-    ]);
+    vi.mocked(fetchSpecialPeriods).mockResolvedValue({
+      periodos: [
+        {
+          nome: 'Feriado: Independência do Brasil',
+          tipo: 'feriado',
+          dataInicio: '2026-09-07T00:00:00.000Z',
+          dataFim: '2026-09-07T00:00:00.000Z',
+        },
+      ],
+    });
     vi.mocked(timeMod.getSaoPauloNow).mockReturnValue(makeDay(2026, 9, 7));
 
     await initSpecialPeriodsFromApi();
@@ -306,5 +334,129 @@ describe('initSpecialPeriodsFromApi', () => {
     expect(getCurrentCalendarPeriod()?.name).toBe('Feriado: Independência do Brasil');
     expect(getCurrentSpecialPeriod()).toBeNull();
     expect(isHolidayToday()).toBe(true);
+  });
+
+  it('não anuncia circulação de férias em feriado dentro do período', async () => {
+    vi.mocked(fetchSpecialPeriods).mockResolvedValue({
+      periodos: [
+        {
+          nome: 'Férias de Verão 2026/2027',
+          tipo: 'ferias',
+          dataInicio: '2026-12-06T00:00:00.000Z',
+          dataFim: '2027-02-28T23:59:59.999Z',
+        },
+        {
+          nome: 'Feriado: Natal',
+          tipo: 'feriado',
+          dataInicio: '2026-12-25T00:00:00.000Z',
+          dataFim: '2026-12-25T00:00:00.000Z',
+        },
+      ],
+    });
+    vi.mocked(timeMod.getSaoPauloNow).mockReturnValue(makeDay(2026, 12, 25));
+
+    await initSpecialPeriodsFromApi();
+
+    expect(isHolidayToday()).toBe(true);
+    expect(shouldShowVacationSchedules()).toBe(false);
+    expect(isLineAvailableToday(CategoriaDia.FeriasERecessos)).toBe(false);
+    expect(getLinhaNotRunningMessage(CategoriaDia.FeriasERecessos)).toBe(
+      'Linha não circula em feriado',
+    );
+    expect(getLinhaNotRunningMessage(CategoriaDia.DiasUteis)).toBe('Linha não circula em feriado');
+    expect(getLinhaNotRunningMessage(CategoriaDia.Sabado)).toBe('Linha não circula em feriado');
+  });
+});
+
+describe('Snapshots de calendário', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    ['2027-02-30', '2027-03-01'],
+    ['2027-01-03', '2027-01-01'],
+    ['invalid', '2027-01-03'],
+  ])('preserva o último snapshot válido quando recebe %s a %s', async (dataInicio, dataFim) => {
+    vi.mocked(timeMod.getSaoPauloNow).mockReturnValue(makeDay(2027, 1, 2));
+    vi.mocked(fetchSpecialPeriods).mockResolvedValue({
+      periodos: [
+        {
+          nome: 'Recesso válido',
+          tipo: 'recesso',
+          dataInicio: '2026-12-30',
+          dataFim: '2027-01-03',
+        },
+      ],
+    });
+    await initSpecialPeriodsFromApi();
+    vi.mocked(fetchSpecialPeriods).mockResolvedValue({
+      periodos: [{ nome: 'Período inválido', tipo: 'ferias', dataInicio, dataFim }],
+    });
+    await initSpecialPeriodsFromApi();
+    expect(getCurrentSpecialPeriod()?.name).toBe('Recesso válido');
+  });
+
+  it('prioriza recesso sobre férias independentemente da ordem da resposta', async () => {
+    vi.mocked(timeMod.getSaoPauloNow).mockReturnValue(makeDay(2027, 1, 2));
+    vi.mocked(fetchSpecialPeriods).mockResolvedValue({
+      periodos: [
+        { nome: 'Férias', tipo: 'ferias', dataInicio: '2026-12-06', dataFim: '2027-02-28' },
+        { nome: 'Recesso', tipo: 'recesso', dataInicio: '2026-12-30', dataFim: '2027-01-03' },
+      ],
+    });
+    await initSpecialPeriodsFromApi();
+    expect(getCurrentCalendarPeriod()?.name).toBe('Recesso');
+    expect(getCurrentSpecialPeriod()?.name).toBe('Recesso');
+  });
+});
+
+describe('Ordem dos snapshots de calendário', () => {
+  it('não restaura um período removido quando uma resposta antiga chega depois', async () => {
+    vi.mocked(timeMod.getSaoPauloNow).mockReturnValue(makeDay(2027, 1, 2));
+    let resolveOld!: (items: SpecialPeriodApiItem[]) => void;
+    vi.mocked(fetchSpecialPeriods).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveOld = (items) => resolve({ periodos: items });
+      }),
+    );
+    const oldRequest = initSpecialPeriodsFromApi();
+
+    vi.mocked(fetchSpecialPeriods).mockResolvedValueOnce({ periodos: [] });
+    await initSpecialPeriodsFromApi();
+    resolveOld([
+      { nome: 'Férias antigas', tipo: 'ferias', dataInicio: '2026-12-06', dataFim: '2027-02-28' },
+    ]);
+    await oldRequest;
+
+    expect(getCurrentSpecialPeriod()).toBeNull();
+  });
+});
+
+describe('Cobertura do calendário', () => {
+  it.each([
+    'completa',
+    'parcial',
+    'desconhecida',
+  ] as const)('informa cobertura %s fornecida pela API', async (cobertura) => {
+    vi.mocked(fetchSpecialPeriods).mockResolvedValueOnce({ periodos: [], cobertura });
+    expect(await initSpecialPeriodsFromApi()).toBe(cobertura);
+  });
+
+  it('trata resposta legada sem cobertura como desconhecida', async () => {
+    vi.mocked(fetchSpecialPeriods).mockResolvedValueOnce({ periodos: [] });
+    expect(await initSpecialPeriodsFromApi()).toBe('desconhecida');
+  });
+
+  it('informa erro de rede sem apagar o último snapshot válido', async () => {
+    vi.mocked(timeMod.getSaoPauloNow).mockReturnValue(makeDay(2027, 1, 2));
+    vi.mocked(fetchSpecialPeriods).mockResolvedValueOnce({
+      periodos: [
+        { nome: 'Recesso', tipo: 'recesso', dataInicio: '2027-01-01', dataFim: '2027-01-03' },
+      ],
+      cobertura: 'parcial',
+    });
+    await initSpecialPeriodsFromApi();
+    vi.mocked(fetchSpecialPeriods).mockRejectedValueOnce(new Error('offline'));
+    expect(await initSpecialPeriodsFromApi()).toBe('erro');
+    expect(getCurrentSpecialPeriod()?.name).toBe('Recesso');
   });
 });
