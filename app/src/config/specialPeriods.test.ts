@@ -363,8 +363,12 @@ describe('initSpecialPeriodsFromApi', () => {
     expect(getLinhaNotRunningMessage(CategoriaDia.FeriasERecessos)).toBe(
       'Horário não confirmado para este feriado',
     );
-    expect(getLinhaNotRunningMessage(CategoriaDia.DiasUteis)).toBe('Horário não confirmado para este feriado');
-    expect(getLinhaNotRunningMessage(CategoriaDia.Sabado)).toBe('Horário não confirmado para este feriado');
+    expect(getLinhaNotRunningMessage(CategoriaDia.DiasUteis)).toBe(
+      'Horário não confirmado para este feriado',
+    );
+    expect(getLinhaNotRunningMessage(CategoriaDia.Sabado)).toBe(
+      'Horário não confirmado para este feriado',
+    );
   });
 });
 
