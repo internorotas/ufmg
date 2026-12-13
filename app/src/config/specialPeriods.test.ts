@@ -361,10 +361,10 @@ describe('initSpecialPeriodsFromApi', () => {
     expect(shouldShowVacationSchedules()).toBe(false);
     expect(isLineAvailableToday(CategoriaDia.FeriasERecessos)).toBe(false);
     expect(getLinhaNotRunningMessage(CategoriaDia.FeriasERecessos)).toBe(
-      'Linha não circula em feriado',
+      'Horário não confirmado para este feriado',
     );
-    expect(getLinhaNotRunningMessage(CategoriaDia.DiasUteis)).toBe('Linha não circula em feriado');
-    expect(getLinhaNotRunningMessage(CategoriaDia.Sabado)).toBe('Linha não circula em feriado');
+    expect(getLinhaNotRunningMessage(CategoriaDia.DiasUteis)).toBe('Horário não confirmado para este feriado');
+    expect(getLinhaNotRunningMessage(CategoriaDia.Sabado)).toBe('Horário não confirmado para este feriado');
   });
 });
 
