@@ -239,19 +239,18 @@ export function getLinhaNotRunningMessage(categoriaDia: CategoriaDia): string {
   const isInVacationPeriod = shouldDisableRegularSchedules();
   const isHoliday = isHolidayToday();
 
+  if (isHoliday) return 'Horário não confirmado para este feriado';
+
   switch (categoriaDia) {
     case CategoriaDia.DiasUteis:
-      if (isHoliday) return 'Linha não circula em feriado';
       if (isInVacationPeriod) return 'Linha suspensa durante férias';
       if (isSaturday) return 'Linha não circula aos sábados';
       if (isSunday) return 'Linha não circula aos domingos';
       break;
     case CategoriaDia.Sabado:
-      if (isHoliday) return 'Linha não circula em feriado';
       if (isInVacationPeriod) return 'Linha suspensa durante férias';
       return 'Linha circula apenas aos sábados';
     case CategoriaDia.FeriasERecessos:
-      if (isHoliday) return 'Linha não circula em feriado';
       if (!isInVacationPeriod) return 'Linha circula apenas durante férias';
       if (isSaturday || isSunday) return 'Linha não circula em fins de semana';
       break;
