@@ -15,6 +15,7 @@ import { getCurrentTransitToken } from '@/services/api/transitApi';
 import { decryptGeoPayload } from '@/services/api/transitGeo';
 import type { Parada } from '@/types/data.types';
 import { usePlannerRoutes } from '../api/usePlannerRoutes';
+import { buildPlannerDepartureAt, formatSaoPauloTime } from '../plannerDate';
 import { type PlannerEndpoint, type PlannerStop, usePlannerStore } from '../store/plannerStore';
 import type { PlannerRoutesResponse } from '../types';
 import { PlannerResults } from './PlannerResults';
@@ -225,9 +226,7 @@ export function PlannerPanel() {
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [departureTime, setDepartureTime] = useState(() => {
-    // Wall-clock de São Paulo — toTimeString() usaria o fuso do dispositivo.
-    const now = getSaoPauloNow();
-    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    return formatSaoPauloTime(getSaoPauloNow());
   });
 
   const {
@@ -352,13 +351,7 @@ export function PlannerPanel() {
     const o = origin as PlannerStop;
     const d = destination as PlannerStop;
     resetMutation();
-    // Data de hoje em São Paulo + horário escolhido, ancorado no offset fixo do
-    // Brasil (-03:00, sem horário de verão desde 2019). Usar toISOString() com a
-    // data UTC rolava para o dia seguinte à noite (SP UTC-3), gerando departureAt
-    // um dia à frente; e o parse sem offset assumiria o fuso do dispositivo.
-    const spNow = getSaoPauloNow();
-    const todayIso = `${spNow.getFullYear()}-${String(spNow.getMonth() + 1).padStart(2, '0')}-${String(spNow.getDate()).padStart(2, '0')}`;
-    const departureAt = new Date(`${todayIso}T${departureTime}:00-03:00`).toISOString();
+    const departureAt = buildPlannerDepartureAt(getSaoPauloNow(), departureTime);
     planRoute({ originStopId: o.idParada, destinationStopId: d.idParada, departureAt });
   };
 

@@ -32,12 +32,11 @@ import {
 } from './specialPeriods';
 
 // ---------------------------------------------------------------------------
-// Helper: constrói uma Date local com hora zerada (como getSaoPauloNow faz)
+// Helper: cria um instante ao meio-dia em São Paulo para a data civil indicada.
 // ---------------------------------------------------------------------------
 
-function makeDay(year: number, month: number, day: number, _dayOfWeek?: number): Date {
-  // Meio-dia UTC preserva a mesma data civil em São Paulo e torna o teste
-  // independente do fuso configurado no runner.
+function makeDay(year: number, month: number, day: number): Date {
+  // 15:00 UTC = meio-dia em São Paulo e preserva a data civil desejada.
   return new Date(Date.UTC(year, month - 1, day, 15, 0, 0, 0));
 }
 
@@ -100,9 +99,7 @@ describe('isWeekday', () => {
     ['sábado', 6, false],
     ['domingo', 0, false],
   ])('%s (getDay=%i) → %s', (_label, dayOfWeek, expected) => {
-    const d = makeDay(2026, 7, 5); // base: domingo 5 jul 2026
-    // Advance to desired day
-    d.setDate(5 + (dayOfWeek === 0 ? 0 : dayOfWeek));
+    const d = makeDay(2026, 7, 5 + (dayOfWeek === 0 ? 0 : dayOfWeek));
     vi.mocked(timeMod.getSaoPauloNow).mockReturnValue(d);
     expect(isWeekday()).toBe(expected);
   });
