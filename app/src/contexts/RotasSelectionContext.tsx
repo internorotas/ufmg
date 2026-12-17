@@ -46,6 +46,7 @@ export function RotasSelectionProvider({
 
   const selecionarLinha = useCallback(
     (linha: Linha) => {
+      setParadaSelecionada(null);
       setLinhaSelecionada(linha);
       onLinhaSelect?.(linha);
     },

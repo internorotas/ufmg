@@ -339,6 +339,10 @@ export function buscarParadasPorIds<T extends { idParada: string }>(
     .filter((p): p is T => p !== undefined);
 }
 
+export function normalizarBusca(texto: string): string {
+  return texto.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+}
+
 /**
  * Normaliza o nome de uma linha para busca case-insensitive sem acentos.
  * Remove conteúdos entre parênteses para evitar diferenças de nomenclatura.

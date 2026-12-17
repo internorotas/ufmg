@@ -19,7 +19,7 @@ const LEGEND_ITEMS = [
  */
 export function MapLibreLegend() {
   return (
-    <details className="pointer-events-auto absolute bottom-3 left-2 z-(--z-map-controls) rounded-(--shape-sm) border border-card-border bg-card/95 text-text-primary shadow-sm backdrop-blur-sm">
+    <details className="pointer-events-auto absolute bottom-8 left-2 max-w-[calc(100%-4.5rem)] max-h-[calc(100%-3rem)] overflow-y-auto z-(--z-map-controls) rounded-(--shape-sm) border border-card-border bg-card text-text-primary shadow-(--elevation-2)">
       <summary className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">
         <Info size={14} aria-hidden="true" />
         <span>Legenda</span>

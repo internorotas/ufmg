@@ -386,7 +386,9 @@ function AppContent() {
   }, []);
 
   const handleOpenMenu = useCallback(() => {
-    usePlannerStore.getState().openMenuFn?.();
+    const planner = usePlannerStore.getState();
+    if (planner.mode === 'idle') planner.openPlanner();
+    planner.openMenuFn?.();
   }, []);
 
   // Quando GPS permission chega após seleção de linha, inicia o rastreio automaticamente.
@@ -630,7 +632,7 @@ function AppContent() {
   };
 
   return (
-    <div className="relative flex flex-1 min-h-0 w-full overflow-hidden bg-background pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
+    <div className="relative flex flex-1 min-h-0 w-full overflow-hidden bg-background">
       <OnboardingModal />
       <a
         href="#main-content"
@@ -683,11 +685,11 @@ function AppContent() {
             id="main-content"
             tabIndex={-1}
             aria-label="Mapa das rotas"
-            className="relative h-full w-full grow"
+            className="relative min-w-0 flex-1 h-full"
           >
             <div
               aria-live="polite"
-              className="pointer-events-none absolute left-16 right-3 top-3 z-(--z-banner) flex flex-col gap-2 md:left-auto md:w-full md:max-w-lg"
+              className={`pointer-events-none absolute left-16 right-16 ${linhaSelecionada ? 'top-16' : 'top-2'} z-(--z-map-decor) mx-auto flex max-h-[40%] max-w-md flex-col gap-2 overflow-y-auto`}
             >
               {hasSeenOnboarding && (
                 <div className="pointer-events-auto">
@@ -702,22 +704,26 @@ function AppContent() {
                   />
                 </div>
               )}
-              {hasSeenOnboarding && !currentCalendarPeriod && !infoBannerDismissed && (
-                <div className="pointer-events-auto">
-                  <InfoBanner onDismiss={handleInfoBannerDismiss} />
-                </div>
-              )}
+              {hasSeenOnboarding &&
+                !linhaSelecionada &&
+                !paradaSelecionada &&
+                !currentCalendarPeriod &&
+                !infoBannerDismissed && (
+                  <div className="pointer-events-auto">
+                    <InfoBanner onDismiss={handleInfoBannerDismiss} />
+                  </div>
+                )}
               {feedbackMessage ? (
                 <div
                   role="alert"
                   aria-label="Aviso de login necessário"
-                  className="pointer-events-auto flex items-center gap-3 rounded-xl border border-warning-border bg-warning-bg px-3 py-2.5 text-sm text-warning-text shadow-lg"
+                  className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-lg border border-warning-border bg-warning-bg px-3 py-2 text-sm text-warning-text"
                 >
                   <span className="flex-1">{feedbackMessage}</span>
                   <button
                     type="button"
                     onClick={() => navigate('/login', { state: { from: location.pathname } })}
-                    className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md bg-warning-text px-3 text-xs font-semibold text-warning-bg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-text focus-visible:ring-offset-2 focus-visible:ring-offset-warning-bg"
+                    className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-md bg-warning-text px-3 text-xs font-semibold text-warning-bg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-text focus-visible:ring-offset-2 focus-visible:ring-offset-warning-bg"
                   >
                     Entrar
                   </button>
@@ -850,7 +856,7 @@ function AuthenticatedAppShell() {
         <NotificacaoProvider>
           <LocationProvider>
             <GpsSessionProvider>
-              <div className="flex h-dvh bg-background text-text-primary">
+              <div className="flex h-dvh flex-col md:flex-row bg-background text-text-primary">
                 <NavRail />
                 <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                   <Suspense fallback={<PageLoading />}>

@@ -4,7 +4,6 @@ import { Trans } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { AppShell } from '@/components/app/AppShell';
 import { CalendarBanner } from '@/components/CalendarBanner';
-import { CalendarCoverageBanner } from '@/components/CalendarCoverageBanner';
 import { LineCard } from '@/components/LineCard';
 import { LineGroupCard } from '@/components/LineGroupCard';
 import { CategoryTabs } from '@/components/MenuLateral';
@@ -12,11 +11,7 @@ import { SystemBanner } from '@/components/SystemBanner';
 import { EmptyState, SearchEmptyState } from '@/components/ui/EmptyState';
 import { SearchInput } from '@/components/ui/Input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/Tabs';
-import {
-  type CalendarStatus,
-  getCurrentCalendarPeriod,
-  initSpecialPeriodsFromApi,
-} from '@/config/specialPeriods';
+import { getCurrentCalendarPeriod, initSpecialPeriodsFromApi } from '@/config/specialPeriods';
 import { useRotasData, useRotasSelection } from '@/contexts/RotasContext';
 import { numLinha } from '@/features/gps/lib/markerUtils';
 import { useAnalytics } from '@/hooks/useAnalytics';
@@ -67,7 +62,7 @@ export function LinhasPage() {
   const navigate = useNavigate();
   const { trackEvent, trackPageView } = useAnalytics();
   const { linhasData, todasParadas } = useRotasData();
-  const { linhaSelecionada, selecionarLinha } = useRotasSelection();
+  const { linhaSelecionada, selecionarLinha, selecionarParada } = useRotasSelection();
   const isDesktop = useIsDesktop();
 
   const [linhaDetalhesAberta, setLinhaDetalhesAberta] = useState<Linha | null>(null);
@@ -78,7 +73,6 @@ export function LinhasPage() {
   const [infoBannerDismissed, setInfoBannerDismissed] = useState(false);
   const [movimentoPorId, setMovimentoPorId] = useState<Record<string, 'up' | 'down'>>({});
   const previousFavoritosRef = useRef<Set<string>>(new Set());
-  const [calendarStatus, setCalendarStatus] = useState<CalendarStatus | 'carregando'>('carregando');
   const [, setCalendarVersion] = useState(0);
 
   const {
@@ -110,11 +104,8 @@ export function LinhasPage() {
 
   useEffect(() => {
     let active = true;
-    void initSpecialPeriodsFromApi().then((status) => {
-      if (active) {
-        setCalendarStatus(status);
-        setCalendarVersion((version) => version + 1);
-      }
+    void initSpecialPeriodsFromApi().finally(() => {
+      if (active) setCalendarVersion((version) => version + 1);
     });
     return () => {
       active = false;
@@ -192,10 +183,12 @@ export function LinhasPage() {
   );
 
   const handleParadaClick = useCallback(
-    (_parada: Parada) => {
+    (parada: Parada) => {
+      if (linhaDetalhesAberta) selecionarLinha(linhaDetalhesAberta);
+      selecionarParada(parada);
       navigate('/');
     },
-    [navigate],
+    [linhaDetalhesAberta, navigate, selecionarLinha, selecionarParada],
   );
 
   const handleCloseDetails = useCallback(() => {
@@ -210,115 +203,81 @@ export function LinhasPage() {
   }, [linhaDetalhesAberta, trackEvent]);
 
   return (
-    <AppShell
-      title="Linhas e paradas"
-      description="Consulte horários, itinerários e favoritas"
-      fullBleed
-    >
-      {/* Search */}
-      <div className="shrink-0 border-b border-card-border bg-background-secondary p-2 lg:p-3">
-        <SearchInput
-          value={searchTerm}
-          onValueChange={setSearchTerm}
-          placeholder="Pesquisar linha..."
-          aria-label="Pesquisar linha por nome, sublinha ou descrição"
-        />
-      </div>
-
-      {/* Category tabs */}
-      <CategoryTabs
-        categories={linhasData.categoriasDias}
-        activeIndex={categoriaAtiva}
-        onSelect={handleCategoriaChange}
-      />
-
-      {/* Filtro Todas/Favoritas */}
-      <div className="shrink-0 border-b border-card-border bg-background-secondary px-2 py-2 lg:px-3">
-        <Tabs
-          value={filtroAtivo}
-          onValueChange={(value) => setFiltroAtivo(value as 'todas' | 'favoritas')}
+    <AppShell title="Linhas e paradas" fullBleed>
+      <div className="flex min-h-0 flex-1">
+        <section
+          aria-label="Consulta de linhas"
+          className="flex min-w-0 flex-1 flex-col lg:max-w-[28rem] lg:border-r lg:border-card-border"
         >
-          <TabsList variant="pills" fullWidth={false}>
-            <TabsTrigger value="todas" fullWidth={false}>
-              Todas
-            </TabsTrigger>
-            <TabsTrigger value="favoritas" fullWidth={false}>
-              Favoritas
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-      </div>
-
-      {/* Two-column area */}
-      <div className="flex flex-1 min-h-0 overflow-hidden">
-        {/* Left: scrollable list */}
-        <main
-          id="linhas-main"
-          tabIndex={-1}
-          className="flex-1 overflow-y-auto bg-background p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-4 lg:max-w-120 lg:shrink-0 lg:border-r lg:border-card-border"
-          aria-label="Lista de linhas"
-        >
-          <CalendarCoverageBanner status={calendarStatus} />
-          {calendarStatus !== 'carregando' && calendarPeriod && !calendarBannerDismissed ? (
-            <CalendarBanner
-              period={calendarPeriod}
-              onDismiss={() => {
-                sessionStorage.setItem('calendar-banner-dismissed', '1');
-                setCalendarBannerDismissed(true);
-              }}
-            />
-          ) : null}
-
-          {calendarStatus !== 'carregando' && !calendarPeriod && !infoBannerDismissed && (
-            <SystemBanner
-              variant="info"
-              icon={<Info aria-hidden="true" />}
-              onDismiss={() => setInfoBannerDismissed(true)}
-              description={
-                <Trans
-                  i18nKey="info.description"
-                  ns="system-banner"
-                  components={{ strong: <strong /> }}
-                />
-              }
-            />
-          )}
-
-          {filtroAtivo === 'favoritas' ? (
-            hasFavoritas ? (
-              <section aria-label="Linhas favoritas">
-                {linhasFavoritas.map((linha) => (
-                  <div
-                    key={linha.idRota}
-                    className={
-                      movimentoPorId[linha.idRota] === 'up'
-                        ? 'motion-safe:animate-line-favorite-up'
-                        : ''
-                    }
-                  >
-                    <LineCard
-                      linha={linha}
-                      onClick={handleFavoritaClick}
-                      onDetailsClick={handleDetailsClick}
-                      isSelected={linhaSelecionada?.idRota === linha.idRota}
-                      isFavorita={true}
-                    />
-                  </div>
-                ))}
-              </section>
-            ) : (
-              <EmptyState
-                tone="accent"
-                icon={<Star size={32} />}
-                title="Nenhum favorito ainda"
-                description="Toque na estrela em uma linha para salvá-la aqui e acessar rapidamente."
+          <div className="max-h-[55%] shrink-0 overflow-y-auto">
+            {/* Search */}
+            <div className="shrink-0 border-b border-card-border bg-background-secondary p-2 lg:p-3">
+              <SearchInput
+                value={searchTerm}
+                onValueChange={setSearchTerm}
+                placeholder="Pesquisar linha..."
+                aria-label="Pesquisar linha por nome, sublinha ou descrição"
               />
-            )
-          ) : (
-            <>
-              {hasFavoritas && (
+            </div>
+
+            {/* Category tabs */}
+            <CategoryTabs
+              categories={linhasData.categoriasDias}
+              activeIndex={categoriaAtiva}
+              onSelect={handleCategoriaChange}
+            />
+
+            {/* Filtro Todas/Favoritas */}
+            <div className="shrink-0 border-b border-card-border bg-background-secondary px-3">
+              <Tabs
+                value={filtroAtivo}
+                onValueChange={(value) => setFiltroAtivo(value as 'todas' | 'favoritas')}
+              >
+                <TabsList variant="underline" fullWidth={false}>
+                  <TabsTrigger aria-controls="linhas-main" value="todas" fullWidth={false}>
+                    Todas
+                  </TabsTrigger>
+                  <TabsTrigger aria-controls="linhas-main" value="favoritas" fullWidth={false}>
+                    Favoritas
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+          </div>
+          <section
+            id="linhas-main"
+            tabIndex={-1}
+            className="min-h-0 flex-1 overflow-y-auto bg-background p-3"
+            aria-label="Lista de linhas"
+          >
+            {calendarPeriod && !calendarBannerDismissed ? (
+              <CalendarBanner
+                period={calendarPeriod}
+                onDismiss={() => {
+                  sessionStorage.setItem('calendar-banner-dismissed', '1');
+                  setCalendarBannerDismissed(true);
+                }}
+              />
+            ) : null}
+
+            {!calendarPeriod && !infoBannerDismissed && (
+              <SystemBanner
+                variant="info"
+                icon={<Info aria-hidden="true" />}
+                onDismiss={() => setInfoBannerDismissed(true)}
+                description={
+                  <Trans
+                    i18nKey="info.description"
+                    ns="system-banner"
+                    components={{ strong: <strong /> }}
+                  />
+                }
+              />
+            )}
+
+            {filtroAtivo === 'favoritas' ? (
+              hasFavoritas ? (
                 <section aria-label="Linhas favoritas">
-                  <p className="mb-2 text-xs font-semibold text-text-secondary">Favoritas</p>
                   {linhasFavoritas.map((linha) => (
                     <div
                       key={linha.idRota}
@@ -337,44 +296,77 @@ export function LinhasPage() {
                       />
                     </div>
                   ))}
-                  <div className="mb-3 mt-1 border-b border-card-border" aria-hidden="true" />
                 </section>
-              )}
+              ) : (
+                <EmptyState
+                  tone="accent"
+                  icon={<Star size={32} />}
+                  title="Nenhum favorito ainda"
+                  description="Toque na estrela em uma linha para salvá-la aqui e acessar rapidamente."
+                />
+              )
+            ) : (
+              <>
+                {hasFavoritas && (
+                  <section aria-label="Linhas favoritas">
+                    <p className="mb-2 text-xs font-semibold text-text-secondary">Favoritas</p>
+                    {linhasFavoritas.map((linha) => (
+                      <div
+                        key={linha.idRota}
+                        className={
+                          movimentoPorId[linha.idRota] === 'up'
+                            ? 'motion-safe:animate-line-favorite-up'
+                            : ''
+                        }
+                      >
+                        <LineCard
+                          linha={linha}
+                          onClick={handleFavoritaClick}
+                          onDetailsClick={handleDetailsClick}
+                          isSelected={linhaSelecionada?.idRota === linha.idRota}
+                          isFavorita={true}
+                        />
+                      </div>
+                    ))}
+                    <div className="mb-3 mt-1 border-b border-card-border" aria-hidden="true" />
+                  </section>
+                )}
 
-              {hasFavoritas && hasRegularResults && (
-                <p className="mb-2 text-xs font-semibold text-text-secondary">Todas as Linhas</p>
-              )}
+                {hasFavoritas && hasRegularResults && (
+                  <p className="mb-2 text-xs font-semibold text-text-secondary">Todas as Linhas</p>
+                )}
 
-              {hasRegularResults
-                ? groupedRegulares.map((group) => (
-                    <div
-                      key={group.principal.idRota}
-                      className={
-                        movimentoPorId[group.principal.idRota] === 'down'
-                          ? 'motion-safe:animate-line-favorite-down'
-                          : ''
-                      }
-                    >
-                      <LineGroupCard
-                        linhas={group.variantes}
-                        linhaPrincipal={group.principal}
-                        onClick={handleLinhaClick}
-                        onDetailsClick={handleDetailsClick}
-                        selectedId={linhaSelecionada?.idRota}
-                        isFavorita={false}
-                      />
-                    </div>
-                  ))
-                : !hasFavoritas && (
-                    <SearchEmptyState searchTerm={searchTerm} onClear={() => setSearchTerm('')} />
-                  )}
-            </>
-          )}
-        </main>
+                {hasRegularResults
+                  ? groupedRegulares.map((group) => (
+                      <div
+                        key={group.principal.idRota}
+                        className={
+                          movimentoPorId[group.principal.idRota] === 'down'
+                            ? 'motion-safe:animate-line-favorite-down'
+                            : ''
+                        }
+                      >
+                        <LineGroupCard
+                          linhas={group.variantes}
+                          linhaPrincipal={group.principal}
+                          onClick={handleLinhaClick}
+                          onDetailsClick={handleDetailsClick}
+                          selectedId={linhaSelecionada?.idRota}
+                          isFavorita={false}
+                        />
+                      </div>
+                    ))
+                  : !hasFavoritas && (
+                      <SearchEmptyState searchTerm={searchTerm} onClear={() => setSearchTerm('')} />
+                    )}
+              </>
+            )}
+          </section>
+        </section>
 
         {/* Right: inline details panel (desktop only) */}
         {isDesktop && (
-          <aside className="flex flex-1 flex-col overflow-hidden bg-background-secondary">
+          <aside className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background-secondary">
             {linhaDetalhesAberta ? (
               <Suspense fallback={null}>
                 <LinhaDetalhesModal
@@ -388,16 +380,15 @@ export function LinhasPage() {
               </Suspense>
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-                <div className="flex max-w-sm flex-col items-center gap-3 rounded-(--shape-xl) border border-card-border bg-card px-8 py-7 shadow-(--elevation-1)">
+                <div className="flex max-w-sm flex-col items-center gap-3 px-4 py-5">
                   <div className="flex size-14 items-center justify-center rounded-(--shape-lg) bg-background-secondary text-text-tertiary">
                     <LayoutList size={24} aria-hidden="true" />
                   </div>
                   <div className="space-y-1">
-                    <p className="text-sm font-medium text-text-secondary">
-                      Selecione uma linha para ver itinerário e horários
-                    </p>
+                    <p className="text-sm font-medium text-text-secondary">Consulte uma linha</p>
                     <p className="text-xs text-text-tertiary">
-                      Clique em “Detalhes” em qualquer linha da lista
+                      Escolha “Horários e itinerário” na lista. Toque no nome da linha para abrir o
+                      mapa.
                     </p>
                   </div>
                 </div>

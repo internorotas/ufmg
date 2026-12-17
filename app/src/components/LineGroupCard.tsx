@@ -75,6 +75,7 @@ function LineGroupCardComponent({
         className="grid transition-[grid-template-rows] duration-200 ease-in-out"
         style={{ gridTemplateRows: expanded ? '1fr' : '0fr' }}
         aria-hidden={!expanded}
+        inert={!expanded}
       >
         <div className="overflow-hidden">
           <div

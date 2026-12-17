@@ -128,10 +128,10 @@ export const MapLibreBhtransMarkers = memo(function MapLibreBhtransMarkers() {
       return (
         <div
           role="status"
-          className="pointer-events-none absolute bottom-3 left-3 z-10 flex items-center gap-1.5 rounded-full bg-neutral-bg/90 px-2.5 py-1 text-micro text-text-secondary shadow"
+          className="pointer-events-none absolute bottom-[5.25rem] left-2 z-10 flex max-w-[calc(100%-4.5rem)] items-center gap-1.5 rounded-md bg-card px-2.5 py-1.5 text-xs text-text-secondary shadow-sm"
         >
           <WifiOff size={12} aria-hidden="true" />
-          <span>Ônibus BHTrans indisponíveis no momento</span>
+          <span>BHTrans indisponível</span>
         </div>
       );
     }
@@ -145,7 +145,7 @@ export const MapLibreBhtransMarkers = memo(function MapLibreBhtransMarkers() {
       {status === 'stale' && (
         <div
           role="status"
-          className="pointer-events-none absolute bottom-3 left-3 z-10 flex items-center gap-1.5 rounded-full bg-neutral-bg/90 px-2.5 py-1 text-micro text-text-secondary shadow"
+          className="pointer-events-none absolute bottom-[5.25rem] left-2 z-10 flex max-w-[calc(100%-4.5rem)] items-center gap-1.5 rounded-md bg-card px-2.5 py-1.5 text-xs text-text-secondary shadow-sm"
         >
           <WifiOff size={12} aria-hidden="true" />
           <span>Posições BHTrans desatualizadas</span>
