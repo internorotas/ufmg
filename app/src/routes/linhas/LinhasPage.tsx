@@ -4,6 +4,7 @@ import { Trans } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { AppShell } from '@/components/app/AppShell';
 import { CalendarBanner } from '@/components/CalendarBanner';
+import { CalendarCoverageBanner } from '@/components/CalendarCoverageBanner';
 import { LineCard } from '@/components/LineCard';
 import { LineGroupCard } from '@/components/LineGroupCard';
 import { CategoryTabs } from '@/components/MenuLateral';
@@ -11,7 +12,11 @@ import { SystemBanner } from '@/components/SystemBanner';
 import { EmptyState, SearchEmptyState } from '@/components/ui/EmptyState';
 import { SearchInput } from '@/components/ui/Input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/Tabs';
-import { getCurrentCalendarPeriod, initSpecialPeriodsFromApi } from '@/config/specialPeriods';
+import {
+  type CalendarStatus,
+  getCurrentCalendarPeriod,
+  initSpecialPeriodsFromApi,
+} from '@/config/specialPeriods';
 import { useRotasData, useRotasSelection } from '@/contexts/RotasContext';
 import { numLinha } from '@/features/gps/lib/markerUtils';
 import { useAnalytics } from '@/hooks/useAnalytics';
@@ -74,6 +79,7 @@ export function LinhasPage() {
   const [movimentoPorId, setMovimentoPorId] = useState<Record<string, 'up' | 'down'>>({});
   const previousFavoritosRef = useRef<Set<string>>(new Set());
   const [, setCalendarVersion] = useState(0);
+  const [calendarStatus, setCalendarStatus] = useState<CalendarStatus | 'carregando'>('carregando');
 
   const {
     searchTerm,
@@ -104,8 +110,11 @@ export function LinhasPage() {
 
   useEffect(() => {
     let active = true;
-    void initSpecialPeriodsFromApi().finally(() => {
-      if (active) setCalendarVersion((version) => version + 1);
+    void initSpecialPeriodsFromApi().then((status) => {
+      if (active) {
+        setCalendarStatus(status);
+        setCalendarVersion((version) => version + 1);
+      }
     });
     return () => {
       active = false;
@@ -250,7 +259,8 @@ export function LinhasPage() {
             className="min-h-0 flex-1 overflow-y-auto bg-background p-3"
             aria-label="Lista de linhas"
           >
-            {calendarPeriod && !calendarBannerDismissed ? (
+            <CalendarCoverageBanner status={calendarStatus} />
+            {calendarStatus !== 'carregando' && calendarPeriod && !calendarBannerDismissed ? (
               <CalendarBanner
                 period={calendarPeriod}
                 onDismiss={() => {
@@ -260,7 +270,7 @@ export function LinhasPage() {
               />
             ) : null}
 
-            {!calendarPeriod && !infoBannerDismissed && (
+            {calendarStatus !== 'carregando' && !calendarPeriod && !infoBannerDismissed && (
               <SystemBanner
                 variant="info"
                 icon={<Info aria-hidden="true" />}
