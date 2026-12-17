@@ -17,7 +17,6 @@ import {
   type RankingPeriod,
   type RankingScope,
 } from '@/features/gamification/api/rankingClient';
-import { useMounted } from '@/hooks/useMounted';
 
 const PERIOD_OPTIONS: { value: RankingPeriod; label: string }[] = [
   { value: 'semanal', label: 'Semanal' },
@@ -94,52 +93,47 @@ export function RankingPage() {
   const [privateRanking, setPrivateRanking] = useState<AuthenticatedRankingResponse | null>(null);
   const [publicError, setPublicError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const isMounted = useMounted();
 
   useEffect(() => {
+    let active = true;
+    setPrivateRanking(null);
     const fetchAll = () => {
       setPublicError(null);
       setIsLoading(true);
 
       void getPublicRanking({ period, scope })
         .then((response) => {
-          if (isMounted()) {
+          if (active) {
             setPublicRanking(response);
             setIsLoading(false);
           }
         })
-        .catch((currentError: unknown) => {
-          if (isMounted()) {
-            setPublicError(
-              currentError instanceof Error
-                ? currentError.message
-                : 'Falha ao carregar ranking público.',
-            );
+        .catch(() => {
+          if (active) {
+            setPublicError('Não foi possível carregar o ranking. Tente novamente em instantes.');
             setIsLoading(false);
           }
         });
 
-      if (!isAuthenticated) {
-        setPrivateRanking(null);
-        return;
-      }
+      if (!isAuthenticated) return;
 
       void getAuthenticatedRanking({ period, scope })
         .then((response) => {
-          if (isMounted()) setPrivateRanking(response);
+          if (active) setPrivateRanking(response);
         })
         .catch(() => {
-          if (isMounted()) setPrivateRanking(null);
+          if (active) setPrivateRanking(null);
         });
     };
 
     fetchAll();
 
-    if (!isAuthenticated) return;
-
-    const id = setInterval(fetchAll, 60_000);
-    return () => clearInterval(id);
-  }, [isAuthenticated, isMounted, period]);
+    const id = isAuthenticated ? setInterval(fetchAll, 60_000) : undefined;
+    return () => {
+      active = false;
+      clearInterval(id);
+    };
+  }, [isAuthenticated, period]);
 
   const entries = useMemo(() => {
     if (isAuthenticated && privateRanking) {
@@ -149,34 +143,19 @@ export function RankingPage() {
   }, [isAuthenticated, privateRanking, publicRanking]);
 
   return (
-    <AppShell
-      title="Ranking colaborativo"
-      description="Top 10 público com visão completa para autenticados"
-      actions={
-        !isAuthenticated ? (
-          <Button
-            type="button"
-            className="min-h-11"
-            onClick={() => navigate('/login', { state: { from: location.pathname } })}
-          >
-            Entrar para ver completo
-          </Button>
-        ) : undefined
-      }
-    >
-      <div className="flex flex-col gap-5">
-        <header className="rounded-(--shape-sm) border border-card-border bg-card px-5 py-4 shadow-(--elevation-1)">
-          <div className="flex items-center gap-2 text-text-secondary">
-            <Trophy
-              size={18}
-              aria-hidden="true"
-              className="shrink-0 text-brand-primary dark:text-brand-accent"
-            />
-            <p className="text-sm">
-              Top 10 público, sem login. Pontos são só incentivo e não bloqueiam recursos.
-            </p>
+    <AppShell title="Ranking colaborativo">
+      <div className="mx-auto flex max-w-2xl flex-col gap-4">
+        {!isAuthenticated && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-text-secondary">O top 10 não exige login.</p>
+            <Button
+              type="button"
+              onClick={() => navigate('/login', { state: { from: location.pathname } })}
+            >
+              Entrar para ver completo
+            </Button>
           </div>
-        </header>
+        )}
 
         {collaborativeFeedback ? (
           <div className="rounded-(--shape-sm) border border-card-border bg-card px-4 py-3 text-sm text-text-primary shadow-(--elevation-1)">
@@ -184,55 +163,39 @@ export function RankingPage() {
           </div>
         ) : null}
 
-        {publicError ? <FeedbackBanner message={publicError} /> : null}
-
-        <section className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-          <Card>
-            <CardHeader>
-              <CardTitle>Filtros</CardTitle>
-              <CardDescription>
-                Usuários anônimos podem navegar pelo top 10 sem login.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-text-tertiary">Período</p>
-                <div className="flex flex-wrap gap-2">
-                  {PERIOD_OPTIONS.map((item) => (
-                    <button
-                      key={item.value}
-                      type="button"
-                      onClick={() => setPeriod(item.value)}
-                      className={`min-h-10 rounded-(--shape-sm) border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary ${
-                        period === item.value
-                          ? 'border-brand-primary bg-brand-primary text-text-inverse'
-                          : 'border-card-border bg-background text-text-secondary hover:bg-card-hover hover:text-text-primary'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {!isAuthenticated ? (
-                <div className="rounded-(--shape-sm) border border-info-border bg-info-bg px-3 py-3 text-sm">
-                  <p className="font-semibold text-info-text">Top 10 público</p>
-                  <p className="mt-1 text-info-text/80">
-                    A consulta do ranking público não exige login e não bloqueia mapa, linhas,
-                    paradas ou ETA.
-                  </p>
-                </div>
-              ) : null}
-            </CardContent>
-          </Card>
+        <section className="space-y-4">
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold">Período</legend>
+            <div className="flex flex-wrap gap-2">
+              {PERIOD_OPTIONS.map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  aria-pressed={period === item.value}
+                  onClick={() => setPeriod(item.value)}
+                  className={`min-h-11 rounded-(--shape-sm) border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary ${
+                    period === item.value
+                      ? 'border-brand-primary bg-brand-primary text-text-inverse'
+                      : 'border-card-border bg-background text-text-secondary hover:bg-card-hover hover:text-text-primary'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
 
           <Card>
             <CardHeader>
-              <CardTitle>{isAuthenticated ? 'Ranking completo' : 'Top 10 público'}</CardTitle>
+              <CardTitle>
+                {isAuthenticated && (isLoading || privateRanking)
+                  ? 'Ranking completo'
+                  : 'Top 10 público'}
+              </CardTitle>
               <CardDescription>
-                {isAuthenticated
+                {isAuthenticated && (isLoading || privateRanking)
                   ? 'Somente display name e pontuação de terceiros continuam visíveis.'
-                  : 'Teaser público com 10 posições e sem dados pessoais extras.'}
+                  : 'Pontuação por contribuições de GPS.'}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
@@ -244,14 +207,16 @@ export function RankingPage() {
                       key={index}
                       className="flex items-center justify-between gap-3 rounded-(--shape-sm) border border-card-border bg-background px-3 py-2.5"
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
                         <Skeleton className="size-9" rounded="full" />
-                        <Skeleton className="h-4 w-32" />
+                        <Skeleton className="h-4 w-20 sm:w-32" />
                       </div>
                       <Skeleton className="h-6 w-14" />
                     </div>
                   ))}
                 </div>
+              ) : publicError && !privateRanking ? (
+                <FeedbackBanner message={publicError} />
               ) : entries.length === 0 ? (
                 <EmptyState
                   size="sm"
@@ -274,9 +239,11 @@ export function RankingPage() {
                             : 'border-card-border bg-background'
                     }`}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
                       <MedalIcon position={index} />
-                      <p className="text-sm font-semibold text-text-primary">{entry.displayName}</p>
+                      <p className="break-words text-sm font-semibold text-text-primary">
+                        {entry.displayName}
+                      </p>
                     </div>
                     <ScoreBadge score={entry.score} position={index} />
                   </div>

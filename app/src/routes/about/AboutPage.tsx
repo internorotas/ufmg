@@ -2,7 +2,6 @@ import { ArrowUpRight, Bus, HandCoins, ShieldCheck, Sparkles } from 'lucide-reac
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { AppShell } from '@/components/app/AppShell';
-import { Badge } from '@/components/ui/Badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { tenantConfig } from '@/tenants/tenantConfig';
@@ -24,7 +23,7 @@ function AboutLink({
       target="_blank"
       rel="noopener noreferrer"
       onClick={onClick}
-      className="flex min-h-11 items-center justify-between surface-card-interactive bg-background px-3 py-3 text-left"
+      className="flex min-h-11 items-center justify-between border-b border-card-border py-3 hover:underline text-left"
     >
       <div>
         <p className="text-sm font-semibold text-text-primary">{label}</p>
@@ -51,52 +50,37 @@ export function AboutPage() {
   };
 
   return (
-    <AppShell title="Sobre" description="Transparência e funcionamento do projeto">
+    <AppShell title="Sobre">
       <div className="flex flex-col gap-5">
-        <header className="surface-card-lg bg-card px-5 py-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="primary">Sobre o projeto</Badge>
-            <Badge variant="success">sem anúncios intrusivos</Badge>
-            <Badge variant="info">sem tracking de terceiros</Badge>
-          </div>
-
-          <h2 className="mt-4 text-2xl font-bold sm:text-3xl">Transparência do Interno Rotas</h2>
-          <p className="mt-3 max-w-3xl text-sm leading-6 text-text-secondary">
-            O Interno Rotas existe para facilitar a consulta das linhas universitárias de{' '}
-            {tenantConfig.institutionName} com foco em utilidade pública, GPS colaborativo e clareza
-            sobre como o projeto se sustenta.
+        <header className="max-w-2xl">
+          <h2 className="text-xl font-semibold">Transparência do Interno Rotas</h2>
+          <p className="mt-2 text-sm leading-6 text-text-secondary">
+            Consulte linhas, horários e paradas de {tenantConfig.institutionName}. O GPS
+            colaborativo ajuda a estimar a chegada dos ônibus.
           </p>
-
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link
-              to="/ranking"
-              className="inline-flex min-h-11 items-center justify-center surface-card-interactive px-4 text-sm font-semibold text-text-primary"
-            >
-              Ver ranking público
-            </Link>
-          </div>
+          <Link
+            to="/ranking"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-primary dark:text-brand-accent hover:underline"
+          >
+            Ver ranking público
+          </Link>
         </header>
 
         <section className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <Bus size={18} aria-hidden="true" />O que o app entrega
+                <Bus size={18} aria-hidden="true" />
+                Como consultar as linhas
               </CardTitle>
               <CardDescription>
-                Consulta de linhas, paradas, mapa, ETA e colaboração comunitária sem bloquear o uso
-                principal.
+                Consulte o mapa e os horários sem precisar entrar na sua conta.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-text-secondary">
               <p>
-                O foco do produto continua sendo mobilidade universitária: descobrir rotas,
-                acompanhar contexto operacional e aproveitar dados colaborativos sem transformar a
-                experiência em espaço publicitário genérico.
-              </p>
-              <p>
-                O projeto prioriza clareza operacional, acessibilidade e uma interface direta para
-                uso rápido no campus e nos deslocamentos diários.
+                Escolha uma linha para ver o trajeto ou abra Horários e itinerário para consultar as
+                partidas e localizar uma parada no mapa.
               </p>
             </CardContent>
           </Card>
@@ -113,21 +97,21 @@ export function AboutPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-text-secondary">
-              <div className="surface-card-sm bg-background px-3 py-3">
+              <div className="border-t border-card-border pt-3">
                 <p className="font-semibold text-text-primary">Apoio pontual</p>
                 <p className="mt-1">
                   Uma contribuição única, processada pelo Mercado Pago, para ajudar custos de
                   operação e manutenção.
                 </p>
               </div>
-              <div className="surface-card-sm bg-background px-3 py-3">
+              <div className="border-t border-card-border pt-3">
                 <p className="font-semibold text-text-primary">Apoio mensal</p>
                 <p className="mt-1">
                   Cobrança mensal automática processada pelo Mercado Pago, com cancelamento a
                   qualquer momento e sem desbloquear funcionalidades essenciais.
                 </p>
               </div>
-              <div className="surface-card-sm bg-background px-3 py-3">
+              <div className="border-t border-card-border pt-3">
                 <p className="font-semibold text-text-primary">Parceiro institucional</p>
                 <p className="mt-1">
                   Um espaço público rotulado como Parceiro, controlado pelo admin, sem scripts,
@@ -143,26 +127,23 @@ export function AboutPage() {
                 <ShieldCheck size={18} aria-hidden="true" />
                 Privacidade e limites do apoio financeiro
               </CardTitle>
-              <CardDescription>
-                Transparência explícita sobre o que o app faz e o que ele não faz nesta fase.
-              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-text-secondary">
-              <div className="surface-card-sm bg-background px-3 py-3">
+              <div className="border-t border-card-border pt-3">
                 <p className="font-semibold text-text-primary">sem anúncios intrusivos</p>
                 <p className="mt-1">
                   Não usamos takeover de tela, autoplay, intersticial nem formatos que atrapalhem a
                   consulta de transporte.
                 </p>
               </div>
-              <div className="surface-card-sm bg-background px-3 py-3">
+              <div className="border-t border-card-border pt-3">
                 <p className="font-semibold text-text-primary">sem tracking de terceiros</p>
                 <p className="mt-1">
                   O espaço de Parceiro não injeta SDK externo, script, pixel ou iframe. O app só
                   registra analytics internos mínimos no clique.
                 </p>
               </div>
-              <div className="surface-card-sm bg-background px-3 py-3">
+              <div className="border-t border-card-border pt-3">
                 <p className="font-semibold text-text-primary">
                   Funcionalidades essenciais gratuitas
                 </p>

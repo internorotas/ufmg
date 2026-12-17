@@ -7,8 +7,8 @@
  */
 
 import {
-  ArrowUpRight,
   BarChart3,
+  ChevronRight,
   Clock,
   ExternalLink,
   FileText,
@@ -25,9 +25,8 @@ import {
 } from 'lucide-react';
 import type { ComponentType, ReactNode, SVGProps } from 'react';
 import { useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { AppShell } from '@/components/app/AppShell';
-import { Badge } from '@/components/ui/Badge';
 import { Switch } from '@/components/ui/Switch';
 import { GA_MEASUREMENT_ID } from '@/config/analytics';
 import { useRotas } from '@/contexts/RotasContext';
@@ -46,7 +45,6 @@ interface InternalItem {
   icon: IconComponent;
   label: string;
   description: string;
-  badge?: string;
 }
 
 interface ExternalItem {
@@ -82,28 +80,16 @@ type MoreItem = InternalItem | ExternalItem | ActionItem | SwitchItem;
 
 interface SectionProps {
   title: string;
-  description?: string;
   children: ReactNode;
-  /** Seção de identidade/conta: layout de coluna única, destacada das grades informativas. */
-  emphasized?: boolean;
 }
 
-function Section({ title, description, children, emphasized = false }: SectionProps) {
+function Section({ title, children }: SectionProps) {
   return (
-    <section className="space-y-3">
+    <section className="space-y-1">
       <header>
-        <h2 className="text-xs font-bold text-text-tertiary">{title}</h2>
-        {description ? <p className="mt-1 text-sm text-text-secondary">{description}</p> : null}
+        <h2 className="text-sm font-semibold text-text-secondary">{title}</h2>
       </header>
-      <div
-        className={
-          emphasized
-            ? 'grid grid-cols-1 gap-2 overflow-hidden'
-            : 'grid grid-cols-1 gap-2 overflow-hidden sm:grid-cols-2'
-        }
-      >
-        {children}
-      </div>
+      <div className="divide-y divide-card-border">{children}</div>
     </section>
   );
 }
@@ -112,38 +98,31 @@ function ItemShell({
   icon: Icon,
   label,
   description,
-  badge,
   trailing,
   variant = 'default',
 }: {
   icon: IconComponent;
   label: string;
   description: string;
-  badge?: string;
   trailing?: ReactNode;
   variant?: 'default' | 'danger';
 }) {
   return (
     <div className="flex w-full items-center gap-3">
       <span
-        className={`flex size-10 shrink-0 items-center justify-center rounded-(--shape-md) ${
+        className={`flex size-7 shrink-0 items-center justify-center ${
           variant === 'danger'
             ? 'bg-warning-bg text-warning-text ring-1 ring-warning-border'
-            : 'bg-brand-primary text-white'
+            : 'text-brand-primary dark:text-brand-accent'
         }`}
       >
         <Icon size={18} aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1 text-left">
         <p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-text-primary">
-          <span className="min-w-0 flex-1 truncate">{label}</span>
-          {badge ? (
-            <Badge variant="info" size="sm" className="shrink-0">
-              {badge}
-            </Badge>
-          ) : null}
+          <span className="min-w-0 flex-1 break-words">{label}</span>
         </p>
-        <p className="mt-0.5 truncate text-xs text-text-secondary">{description}</p>
+        <p className="mt-0.5 break-words text-xs text-text-secondary">{description}</p>
       </div>
       {trailing}
     </div>
@@ -153,18 +132,13 @@ function ItemShell({
 function renderItem(item: MoreItem, key: string): ReactNode {
   if (item.kind === 'link') {
     return (
-      <Link
-        key={key}
-        to={item.to}
-        className="flex w-full min-h-14 items-center gap-3 rounded-(--shape-sm) border border-card-border bg-card px-3 py-2.5 shadow-(--elevation-1) transition hover:shadow-(--elevation-2) hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
-      >
+      <Link key={key} to={item.to} className="more-row">
         <ItemShell
           icon={item.icon}
           label={item.label}
           description={item.description}
-          badge={item.badge}
           trailing={
-            <ArrowUpRight size={16} aria-hidden="true" className="shrink-0 text-text-tertiary" />
+            <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-text-tertiary" />
           }
         />
       </Link>
@@ -173,13 +147,7 @@ function renderItem(item: MoreItem, key: string): ReactNode {
 
   if (item.kind === 'external') {
     return (
-      <a
-        key={key}
-        href={item.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex w-full min-h-14 items-center gap-3 rounded-(--shape-sm) border border-card-border bg-card px-3 py-2.5 shadow-(--elevation-1) transition hover:shadow-(--elevation-2) hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
-      >
+      <a key={key} href={item.href} target="_blank" rel="noopener noreferrer" className="more-row">
         <ItemShell
           icon={item.icon}
           label={item.label}
@@ -201,7 +169,7 @@ function renderItem(item: MoreItem, key: string): ReactNode {
         aria-checked={item.checked}
         onClick={item.onToggle}
         disabled={item.disabled}
-        className="flex w-full min-h-14 items-center gap-3 rounded-(--shape-sm) border border-card-border bg-card px-3 py-2.5 text-left shadow-(--elevation-1) transition hover:shadow-(--elevation-2) hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary disabled:cursor-not-allowed disabled:opacity-60"
+        className="more-row disabled:cursor-not-allowed disabled:opacity-60"
       >
         <ItemShell
           icon={item.icon}
@@ -219,7 +187,7 @@ function renderItem(item: MoreItem, key: string): ReactNode {
       type="button"
       onClick={item.onClick}
       disabled={item.disabled}
-      className={`flex w-full min-h-14 items-center gap-3 rounded-(--shape-sm) border border-card-border bg-card px-3 py-2.5 text-left shadow-(--elevation-1) transition hover:shadow-(--elevation-2) hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`more-row disabled:cursor-not-allowed disabled:opacity-60 ${
         item.variant === 'danger' ? 'hover:bg-warning-bg/40 hover:border-warning-border' : ''
       }`}
     >
@@ -246,7 +214,6 @@ function formatarUltimaAtualizacao(updatedAt?: string): string {
 }
 
 export function MorePage() {
-  const navigate = useNavigate();
   const { isAuthenticated, authStatus } = useAuthContext();
   const { dataSource, dataUpdatedAt } = useRotas();
   const { logout, isPending: isLogoutPending } = useLogout();
@@ -298,7 +265,6 @@ export function MorePage() {
         icon: LogIn,
         label: 'Entrar',
         description: 'Entre com Google para contribuir com GPS e aparecer no ranking.',
-        badge: 'Grátis',
       },
     ];
   }, [authStatus, isAuthenticated, isLogoutPending, logout, trackEvent]);
@@ -406,55 +372,31 @@ export function MorePage() {
   }, [theme, toggleTheme, trackEvent, analyticsConsent, acceptAnalytics, declineAnalytics]);
 
   return (
-    <AppShell
-      title="Mais"
-      description="Atalhos, conta e informações do projeto"
-      backTo="/"
-      actions={
-        <button
-          type="button"
-          onClick={() => navigate('/')}
-          className="hidden min-h-11 items-center justify-center rounded-(--shape-sm) border border-brand-primary bg-background px-4 text-sm font-semibold text-brand-primary shadow-(--elevation-1) transition hover:shadow-(--elevation-2) dark:border-brand-accent dark:text-brand-accent sm:inline-flex"
-        >
-          Ir ao mapa
-        </button>
-      }
-    >
-      <div className="space-y-6">
-        <Section
-          title={isAuthenticated ? 'Sua conta' : 'Entrar'}
-          description={
-            isAuthenticated
-              ? 'Gerencie perfil, privacidade e sessão.'
-              : 'Faça login para contribuir com GPS colaborativo e aparecer no ranking.'
-          }
-          emphasized
-        >
+    <AppShell title="Mais" description="Atalhos, conta e informações do projeto" backTo="/">
+      <div className="mx-auto max-w-2xl space-y-5">
+        <Section title={isAuthenticated ? 'Sua conta' : 'Conta'}>
           {identidade.map((item, index) => renderItem(item, `identidade-${index}`))}
         </Section>
 
-        <Section
-          title="Comunidade"
-          description="Compare sua posição e veja o desempenho da comunidade."
-        >
+        <Section title="Comunidade">
           {engajamento.map((item, index) => renderItem(item, `engajamento-${index}`))}
         </Section>
 
-        <Section title="Preferências" description="Ajustes de aparência e experiência.">
+        <Section title="Preferências">
           {preferencias.map((item, index) => renderItem(item, `preferencias-${index}`))}
         </Section>
 
-        <Section title="Sobre e legal" description="Projeto, contato, privacidade e termos de uso.">
+        <Section title="Sobre e legal">
           {sobreELegal.map((item, index) => renderItem(item, `sobre-legal-${index}`))}
         </Section>
 
-        <section className="space-y-3">
+        <section className="space-y-1">
           <header>
-            <h2 className="text-xs font-bold text-text-tertiary">Como funciona</h2>
+            <h2 className="text-sm font-semibold text-text-secondary">Como funciona</h2>
           </header>
 
           <div className="surface-card-sm flex items-center gap-3 bg-card p-4">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-(--shape-md) bg-success-bg text-success-text">
+            <span className="flex size-7 shrink-0 items-center justify-center bg-success-bg text-success-text">
               <RefreshCw size={18} aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">

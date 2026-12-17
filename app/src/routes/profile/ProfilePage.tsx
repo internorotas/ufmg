@@ -294,7 +294,7 @@ export function ProfilePage() {
       <div className="flex flex-col gap-4">
         {/* Cabeçalho com avatar e nome — sempre visível */}
         <header className="surface-card flex flex-wrap items-center gap-3 bg-card px-4 py-4 sm:px-5">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
             {profile.avatarUrl && /^https?:\/\//i.test(profile.avatarUrl) ? (
               <img
                 src={profile.avatarUrl}
@@ -307,7 +307,9 @@ export function ProfilePage() {
               </div>
             )}
             <div className="min-w-0">
-              <h2 className="truncate text-xl font-bold sm:text-2xl">{profile.displayName}</h2>
+              <h2 className="break-words text-lg font-semibold sm:text-xl">
+                {profile.displayName}
+              </h2>
               <p className="truncate text-sm text-text-secondary">
                 {profile.nickname ? `@${profile.nickname}` : 'Sem nickname configurado'}
               </p>
@@ -317,7 +319,7 @@ export function ProfilePage() {
             </div>
           </div>
           {/* Resumo rápido de pontos e streak */}
-          <div className="flex shrink-0 gap-4 text-center">
+          <div className="flex flex-wrap gap-4 text-center">
             <div>
               <p className="text-lg font-bold text-text-primary tabular-nums">
                 {profile.gamification.totalPoints}
