@@ -45,6 +45,12 @@ export const MapLibreRotasLayer = React.memo(function MapLibreRotasLayer({
 
   return (
     <Source id="rota" type="geojson" data={geojson}>
+      <Layer
+        id="rota-contorno"
+        type="line"
+        layout={{ 'line-cap': 'round', 'line-join': 'round', visibility }}
+        paint={{ 'line-color': '#fff', 'line-width': 9, 'line-opacity': 0.9 }}
+      />
       {/* Linha colorida sólida — mostra o trajeto completo */}
       <Layer
         id="rota-bg"
@@ -53,7 +59,7 @@ export const MapLibreRotasLayer = React.memo(function MapLibreRotasLayer({
         paint={{
           'line-color': corHex,
           'line-width': 6,
-          'line-opacity': 0.8,
+          'line-opacity': 1,
         }}
       />
       {/* Dashes brancas marchando sobre a linha colorida — efeito ant-path */}
@@ -63,7 +69,7 @@ export const MapLibreRotasLayer = React.memo(function MapLibreRotasLayer({
         layout={{ 'line-cap': 'butt', 'line-join': 'round', visibility }}
         paint={{
           'line-color': 'rgba(255,255,255,0.85)',
-          'line-width': 3,
+          'line-width': 2,
           'line-dasharray': [0, 4, 3],
         }}
       />

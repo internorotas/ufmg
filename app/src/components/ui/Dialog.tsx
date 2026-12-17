@@ -57,7 +57,7 @@ export const dialogBackdropVariants = tv({
  */
 export const dialogPopupVariants = tv({
   base: [
-    'relative flex max-h-[90dvh] w-full flex-col',
+    'relative flex max-h-[90dvh] w-full flex-col overflow-y-auto overscroll-contain',
     'rounded-(--shape-xl) bg-modal text-text-primary',
     'border border-(--card-border)',
     'shadow-(--elevation-5)',

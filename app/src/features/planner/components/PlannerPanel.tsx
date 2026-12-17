@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { useRotasData } from '@/contexts/RotasDataContext';
 import { useAuthStore } from '@/features/auth/store/authStore';
 import { getSaoPauloNow } from '@/lib/time';
+import { normalizarBusca } from '@/lib/utils';
 import { resolveApiEndpoint, withTenantHeaders } from '@/services/api/apiClient';
 import { getCurrentTransitToken } from '@/services/api/transitApi';
 import { decryptGeoPayload } from '@/services/api/transitGeo';
@@ -45,14 +46,14 @@ const tokenRowVariants = tv({
 
 const suggestionsListVariants = tv({
   base: [
-    'mt-1 max-h-48 overflow-y-auto rounded-(--shape-sm) border border-card-border shadow-(--elevation-3)',
+    'mt-1 max-h-48 overflow-y-auto rounded-(--shape-sm) border border-card-border shadow-(--elevation-1)',
     'bg-card',
   ],
 });
 
 const suggestionItemVariants = tv({
   base: [
-    'flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2',
+    'flex min-h-11 w-full cursor-pointer items-center gap-2 px-3 py-2',
     'text-sm text-text-primary',
     'hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus',
   ],
@@ -69,8 +70,6 @@ const searchInputVariants = tv({
 const inlineErrorVariants = tv({
   base: 'rounded bg-warning-bg px-3 py-2 text-xs font-medium text-warning-text',
 });
-
-const normalizeQuery = (q: string) => q.toLowerCase().trim();
 
 // ---------------------------------------------------------------------------
 // EndpointField
@@ -105,6 +104,7 @@ function EndpointField({
   onUseLocation,
   inputId,
 }: EndpointFieldProps) {
+  const { rotasService } = useRotasData();
   return (
     <div className={fieldContainerVariants()}>
       <label htmlFor={inputId} className={fieldLabelVariants()}>
@@ -123,7 +123,7 @@ function EndpointField({
           ) : (
             <MapPin size={15} className="shrink-0 text-text-tertiary" aria-hidden="true" />
           )}
-          <span className="min-w-0 flex-1 truncate">{endpoint.nome}</span>
+          <span className="min-w-0 flex-1 break-words">{endpoint.nome}</span>
           <button
             type="button"
             onClick={onClear}
@@ -140,13 +140,13 @@ function EndpointField({
             type="search"
             role="combobox"
             className={searchInputVariants()}
-            placeholder={`Buscar parada, prédio ou local…`}
+            placeholder={`Nome da parada…`}
             value={searchValue}
             onFocus={onActivate}
             onChange={(e) => onSearch(e.target.value)}
             aria-autocomplete="list"
             aria-expanded={isActive && suggestions.length > 0}
-            aria-controls={isActive ? `${inputId}-list` : undefined}
+            aria-controls={isActive && suggestions.length > 0 ? `${inputId}-list` : undefined}
             autoComplete="off"
           />
 
@@ -154,14 +154,14 @@ function EndpointField({
             type="button"
             onClick={onUseLocation}
             disabled={isLocating}
-            className="flex min-h-9 items-center gap-1.5 rounded-md px-2 py-1 text-xs text-brand-primary dark:text-brand-accent hover:bg-brand-primary/10 dark:hover:bg-brand-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex min-h-11 items-center gap-1.5 rounded-md px-2 py-1 text-xs text-brand-primary dark:text-brand-accent hover:bg-brand-primary/10 dark:hover:bg-brand-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLocating ? (
               <Loader2 size={13} className="animate-spin" aria-hidden="true" />
             ) : (
               <LocateFixed size={13} aria-hidden="true" />
             )}
-            {isLocating ? 'Obtendo localização…' : 'Minha localização · usar parada mais próxima'}
+            {isLocating ? 'Obtendo localização…' : 'Usar a parada mais próxima'}
           </button>
 
           {isActive && suggestions.length > 0 && (
@@ -183,10 +183,13 @@ function EndpointField({
                 >
                   <MapPin size={14} className="shrink-0 text-text-tertiary" aria-hidden="true" />
                   <span className="flex min-w-0 flex-col items-start">
-                    <span className="truncate font-medium">{parada.nome}</span>
+                    <span className="break-words text-left font-medium">{parada.nome}</span>
                     {parada.linhasAtendidas.length > 0 && (
-                      <span className="truncate text-tiny text-text-tertiary">
-                        {parada.linhasAtendidas.slice(0, 2).join(' · ')}
+                      <span className="break-words text-left text-tiny text-text-tertiary">
+                        {parada.linhasAtendidas
+                          .slice(0, 2)
+                          .map((id) => rotasService.getLinhaById(id)?.nome ?? id)
+                          .join(' · ')}
                         {parada.linhasAtendidas.length > 2 ? ' …' : ''}
                       </span>
                     )}
@@ -247,14 +250,14 @@ export function PlannerPanel() {
 
   const originSuggestions = useMemo(() => {
     if (activeField !== 'origin' || originSearch.length < 2) return [];
-    const q = normalizeQuery(originSearch);
-    return todasParadas.filter((p) => p.nome.toLowerCase().includes(q)).slice(0, 8);
+    const q = normalizarBusca(originSearch);
+    return todasParadas.filter((p) => normalizarBusca(p.nome).includes(q)).slice(0, 8);
   }, [activeField, originSearch, todasParadas]);
 
   const destSuggestions = useMemo(() => {
     if (activeField !== 'destination' || destSearch.length < 2) return [];
-    const q = normalizeQuery(destSearch);
-    return todasParadas.filter((p) => p.nome.toLowerCase().includes(q)).slice(0, 8);
+    const q = normalizarBusca(destSearch);
+    return todasParadas.filter((p) => normalizarBusca(p.nome).includes(q)).slice(0, 8);
   }, [activeField, destSearch, todasParadas]);
 
   const handleSelectForField = (field: 'origin' | 'destination') => (parada: Parada) => {
@@ -370,9 +373,6 @@ export function PlannerPanel() {
         <h2 className="text-balance text-base font-semibold text-text-primary">
           Planeje sua viagem
         </h2>
-        <p className="mt-1 text-sm text-text-secondary">
-          Comece pelo destino. Depois escolha de onde você parte.
-        </p>
       </div>
 
       <div className="flex flex-col gap-2">

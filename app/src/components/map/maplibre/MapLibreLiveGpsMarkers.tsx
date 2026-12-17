@@ -1,12 +1,13 @@
 import { Radar } from 'lucide-react';
 import { memo, useMemo, useState } from 'react';
 import { Marker, Popup } from 'react-map-gl/maplibre';
-import { useAllLiveGpsPositionsState } from '@/features/gps/hooks/useAllLiveGpsPositions';
+import type { AllLiveGpsPositionsState } from '@/features/gps/hooks/useAllLiveGpsPositions';
 import { numLinha } from '@/features/gps/lib/markerUtils';
 import { getContrastingTextColor, hexToRgba } from '@/lib/utils';
 import type { Linha } from '@/types/data.types';
 
 interface MapLibreLiveGpsMarkersProps {
+  liveGps: AllLiveGpsPositionsState;
   linhas: Linha[];
   /** Linha travada pela sessão GPS do próprio usuário — já tem seu próprio marcador dedicado */
   linhaExcluidaId?: string | null;
@@ -83,10 +84,10 @@ function LiveIcon({
 // MapLibreAllBusMarkers (estimativa teórica): cada linha aparece em exatamente
 // um desses três, nunca em mais de um ao mesmo tempo.
 export const MapLibreLiveGpsMarkers = memo(function MapLibreLiveGpsMarkers({
+  liveGps: { positions },
   linhas,
   linhaExcluidaId,
 }: MapLibreLiveGpsMarkersProps) {
-  const { positions } = useAllLiveGpsPositionsState();
   const linhaMap = useMemo(() => new Map(linhas.map((l) => [l.idRota, l])), [linhas]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 

@@ -2,7 +2,8 @@ import { SearchX, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SearchInput } from '@/components/ui/Input';
-import { useRotas, useRotasSelection } from '@/contexts/RotasContext';
+import { useRotas, useRotasData, useRotasSelection } from '@/contexts/RotasContext';
+import { normalizarBusca } from '@/lib/utils';
 import type { Parada } from '@/types/data.types';
 
 interface PesquisaParadasProps {
@@ -13,6 +14,7 @@ interface PesquisaParadasProps {
 
 export function PesquisaParadas({ paradas, isOpen, onClose }: PesquisaParadasProps) {
   const [termo, setTermo] = useState('');
+  const { rotasService } = useRotasData();
   const { mapaRef } = useRotas();
   const { selecionarParada } = useRotasSelection();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -21,7 +23,17 @@ export function PesquisaParadas({ paradas, isOpen, onClose }: PesquisaParadasPro
   useEffect(() => {
     if (isOpen) {
       setTermo('');
-      window.requestAnimationFrame(() => inputRef.current?.focus());
+      const trigger = document.activeElement;
+      const frame = window.requestAnimationFrame(() => inputRef.current?.focus());
+      return () => {
+        window.cancelAnimationFrame(frame);
+        if (
+          document.activeElement === document.body &&
+          trigger instanceof HTMLElement &&
+          trigger.isConnected
+        )
+          trigger.focus();
+      };
     }
   }, [isOpen]);
 
@@ -74,17 +86,22 @@ export function PesquisaParadas({ paradas, isOpen, onClose }: PesquisaParadasPro
   }, [isOpen, onClose]);
 
   const resultados = useMemo(() => {
-    const normalizado = termo.trim().toLowerCase();
+    if (!isOpen) return [];
+    const normalizado = normalizarBusca(termo);
     if (!normalizado) return paradas.slice(0, 8);
     return paradas
       .filter(
         (p) =>
-          p.nome.toLowerCase().includes(normalizado) ||
-          p.categoria?.toLowerCase().includes(normalizado) ||
-          p.linhasAtendidas.some((l) => l.toLowerCase().includes(normalizado)),
+          normalizarBusca(p.nome).includes(normalizado) ||
+          normalizarBusca(p.categoria ?? '').includes(normalizado) ||
+          p.linhasAtendidas.some(
+            (l) =>
+              normalizarBusca(rotasService.getLinhaById(l)?.nome ?? l).includes(normalizado) ||
+              l.toLowerCase().includes(normalizado),
+          ),
       )
       .slice(0, 12);
-  }, [paradas, termo]);
+  }, [isOpen, paradas, rotasService, termo]);
 
   const handleSelect = useCallback(
     (parada: Parada) => {
@@ -112,7 +129,7 @@ export function PesquisaParadas({ paradas, isOpen, onClose }: PesquisaParadasPro
         role="dialog"
         aria-modal="true"
         aria-label="Pesquisar paradas"
-        className="pointer-events-auto absolute inset-x-0 top-0 z-(--z-search-panel) flex max-h-[70%] flex-col bg-card shadow-xl"
+        className="pointer-events-auto absolute inset-x-0 top-0 z-(--z-search-panel) flex max-h-[90%] flex-col bg-card shadow-xl"
       >
         {/* Header */}
         <div className="flex items-center gap-2 border-b border-card-border px-3 py-2">
@@ -153,21 +170,24 @@ export function PesquisaParadas({ paradas, isOpen, onClose }: PesquisaParadasPro
                 <button
                   type="button"
                   onClick={() => handleSelect(parada)}
-                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-card-hover focus-visible:outline-none focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-brand-primary"
+                  className="flex w-full flex-col items-start gap-1 border-b border-card-border px-4 py-3 text-left transition-colors hover:bg-card-hover focus-visible:outline-none focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-brand-primary"
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-text-primary">
+                  <span className="min-w-0 w-full">
+                    <span className="block break-words text-sm font-semibold text-text-primary">
                       {parada.nome}
                     </span>
                     {parada.categoria ? (
-                      <span className="block truncate text-xs text-text-secondary">
+                      <span className="block break-words text-xs text-text-secondary">
                         {parada.categoria}
                       </span>
                     ) : null}
                   </span>
                   {parada.linhasAtendidas.length > 0 ? (
-                    <span className="shrink-0 text-xs text-text-tertiary">
-                      {parada.linhasAtendidas.slice(0, 3).join(', ')}
+                    <span className="break-words text-xs text-text-secondary">
+                      {parada.linhasAtendidas
+                        .slice(0, 3)
+                        .map((id) => rotasService.getLinhaById(id)?.nome ?? id)
+                        .join(' · ')}
                       {parada.linhasAtendidas.length > 3
                         ? ` +${parada.linhasAtendidas.length - 3}`
                         : ''}

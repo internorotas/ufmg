@@ -21,7 +21,7 @@ export const emptyStateVariants = tv({
     size: {
       sm: 'py-6 gap-2',
       md: 'py-8 gap-3',
-      lg: 'py-12 gap-4',
+      lg: 'py-6 gap-3',
     },
   },
   defaultVariants: {
@@ -38,13 +38,13 @@ export const emptyStateIconVariants = tv({
     size: {
       sm: 'size-12',
       md: 'size-16',
-      lg: 'size-20',
+      lg: 'size-16',
     },
     tone: {
-      neutral: 'bg-brand-secondary text-text-tertiary',
+      neutral: 'bg-background-secondary text-text-secondary',
       brand:
         'bg-brand-primary/12 text-brand-primary dark:bg-brand-accent/12 dark:text-brand-accent',
-      accent: 'bg-brand-accent/15 text-brand-accent',
+      accent: 'bg-warning-bg text-warning-text',
       success: 'bg-success-bg text-success-text',
       danger: 'bg-danger-bg text-danger-text',
     },
@@ -127,7 +127,7 @@ export function EmptyState({
       </div>
 
       {(action || secondaryAction) && (
-        <div data-slot="empty-state-actions" className="mt-2 flex gap-2">
+        <div data-slot="empty-state-actions" className="mt-2 flex flex-wrap justify-center gap-2">
           {action && (
             <Button variant="primary" size="sm" onClick={action.onClick}>
               {action.label}

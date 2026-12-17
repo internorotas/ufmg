@@ -27,7 +27,7 @@ export function FavoritasWidget({ todasParadas }: FavoritasWidgetProps) {
 
   return (
     <section
-      className="pointer-events-none absolute inset-x-0 bottom-14 z-(--z-map-decor) md:bottom-0"
+      className="shrink-0 border-t border-card-border bg-background"
       aria-label="Paradas favoritas"
     >
       <div className="pointer-events-auto overflow-x-auto pb-1 pt-2 px-2">
@@ -48,7 +48,7 @@ export function FavoritasWidget({ todasParadas }: FavoritasWidgetProps) {
                 type="button"
                 onClick={() => handleSelect(parada)}
                 aria-pressed={isSelected}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold shadow-sm ring-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary ${
+                className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold shadow-sm ring-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary ${
                   isSelected
                     ? 'bg-brand-primary text-white ring-brand-primary'
                     : 'bg-card/90 backdrop-blur text-text-primary ring-card-border hover:bg-card hover:ring-brand-primary'

@@ -3,10 +3,12 @@ import {
   type ReactNode,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
+import { useAuthStore } from '@/features/auth/store/authStore';
 import type { Linha, Parada } from '@/types/data.types';
 
 /**
@@ -17,6 +19,14 @@ export interface MapaRef {
   centralizarCoordenada: (coords: [number, number], zoom?: number) => void;
 }
 
+export interface MapViewport {
+  longitude: number;
+  latitude: number;
+  zoom: number;
+  pitch: number;
+  bearing: number;
+}
+
 export interface RotasSelectionContextData {
   linhaSelecionada: Linha | null;
   paradaSelecionada: Parada | null;
@@ -24,6 +34,7 @@ export interface RotasSelectionContextData {
   selecionarParada: (parada: Parada) => void;
   limparSelecao: () => void;
   mapaRef: React.RefObject<MapaRef | null>;
+  mapViewportRef: React.RefObject<MapViewport | null>;
 }
 
 interface RotasSelectionProviderProps {
@@ -43,9 +54,21 @@ export function RotasSelectionProvider({
   const [paradaSelecionada, setParadaSelecionada] = useState<Parada | null>(null);
 
   const mapaRef = useRef<MapaRef | null>(null);
+  const mapViewportRef = useRef<MapViewport | null>(null);
+  const userId = useAuthStore((state) => state.user?.id ?? null);
+  const previousUserId = useRef(userId);
+  useEffect(() => {
+    if (previousUserId.current !== userId) {
+      mapViewportRef.current = null;
+      setLinhaSelecionada(null);
+      setParadaSelecionada(null);
+      previousUserId.current = userId;
+    }
+  }, [userId]);
 
   const selecionarLinha = useCallback(
     (linha: Linha) => {
+      setParadaSelecionada(null);
       setLinhaSelecionada(linha);
       onLinhaSelect?.(linha);
     },
@@ -73,6 +96,7 @@ export function RotasSelectionProvider({
       selecionarParada,
       limparSelecao,
       mapaRef,
+      mapViewportRef,
     }),
     [linhaSelecionada, paradaSelecionada, selecionarLinha, selecionarParada, limparSelecao],
   );

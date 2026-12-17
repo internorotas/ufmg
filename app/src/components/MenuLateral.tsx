@@ -43,9 +43,9 @@ const PlannerPanel = React.lazy(() =>
  */
 export const sidebarVariants = tv({
   base: [
-    'fixed inset-y-0 left-0 z-(--z-sidebar) flex flex-col',
-    'h-[calc(100dvh-3.5rem-env(safe-area-inset-bottom))] md:h-full',
-    'w-screen max-w-none md:relative md:w-1/2 md:max-w-md',
+    'absolute inset-y-0 left-0 z-(--z-sidebar) flex flex-col',
+    'h-full pt-[env(safe-area-inset-top)] md:pt-0',
+    'w-screen max-w-none md:relative md:w-[38%] md:min-w-80 md:max-w-[26rem] md:shrink-0',
     'border-r border-(--card-border) text-text-primary',
     'bg-sidebar',
     'shadow-none',
@@ -68,8 +68,8 @@ export const sidebarVariants = tv({
  */
 export const categoryTabVariants = tv({
   base: [
-    'flex-1 min-h-11 rounded px-2 py-1.5 lg:py-2.5',
-    'text-[0.75rem] sm:text-xs lg:text-sm font-medium leading-tight text-center',
+    'flex-1 min-h-11 rounded px-2 py-1.5 lg:py-1.5',
+    'text-[0.75rem] sm:text-xs font-medium leading-tight text-center',
     'whitespace-normal break-words overflow-visible text-clip',
     'cursor-pointer transition duration-150 ease-out',
     'active:scale-[0.97]',
@@ -118,7 +118,7 @@ export function CategoryTabs({ categories, activeIndex, onSelect }: CategoryTabs
     <Tabs
       value={activeValue}
       onValueChange={handleValueChange}
-      className="border-b border-card-border bg-background px-3 py-2 md:border-none md:px-4 md:py-3"
+      className="border-b border-card-border bg-background px-3 py-2 md:border-none"
     >
       <TabsList variant="pills" className="gap-1.5 bg-transparent p-0">
         {categories.map((categoria) => (
@@ -240,7 +240,6 @@ export const MenuLateral = React.memo(function MenuLateral({
   const isPlannerOpen = plannerMode === 'planning';
   const searchInputRef = useRef<HTMLInputElement>(null);
   const lastListSummaryRef = useRef<string>('');
-  const wasMenuVisibleRef = useRef(false);
   const sidebarRef = useRef<HTMLElement>(null);
   const previousFavoritosRef = useRef<Set<string>>(new Set());
   const [movimentoPorId, setMovimentoPorId] = useState<Record<string, 'up' | 'down'>>({});
@@ -336,7 +335,8 @@ export const MenuLateral = React.memo(function MenuLateral({
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
-        searchInputRef.current?.focus();
+        if (isPlannerOpen) closePlanner();
+        requestAnimationFrame(() => searchInputRef.current?.focus());
 
         if (window.innerWidth < 768) {
           setMenuVisible(true);
@@ -346,7 +346,7 @@ export const MenuLateral = React.memo(function MenuLateral({
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [isPlannerOpen, closePlanner]);
 
   useEffect(() => {
     let active = true;
@@ -401,13 +401,34 @@ export const MenuLateral = React.memo(function MenuLateral({
     }
 
     if (!isMenuVisible) {
-      wasMenuVisibleRef.current = false;
       return;
     }
 
-    wasMenuVisibleRef.current = true;
+    const trigger = document.activeElement;
+    sidebarRef.current?.querySelector<HTMLButtonElement>('[data-slot="close"]')?.focus();
 
     const handleEscape = (e: KeyboardEvent) => {
+      const sidebar = sidebarRef.current;
+      if (!sidebar?.contains(document.activeElement)) return;
+      if (e.key === 'Tab') {
+        const controls = Array.from(
+          sidebar.querySelectorAll<HTMLElement>(
+            'button, a[href], input, select, textarea, [tabindex]',
+          ),
+        ).filter(
+          (el) =>
+            el.tabIndex >= 0 &&
+            !el.matches(':disabled') &&
+            !el.closest('[inert]') &&
+            el.getClientRects().length > 0,
+        );
+        const first = controls[0];
+        const last = controls.at(-1);
+        if (document.activeElement === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first)?.focus();
+        }
+      }
       if (e.key === 'Escape') {
         setMenuVisible(false);
       }
@@ -417,6 +438,7 @@ export const MenuLateral = React.memo(function MenuLateral({
 
     return () => {
       document.removeEventListener('keydown', handleEscape);
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     };
   }, [isMenuVisible, isMobileViewport]);
 
@@ -485,7 +507,7 @@ export const MenuLateral = React.memo(function MenuLateral({
             setMenuVisible(false);
           }}
           aria-label={t('mobile.closeMenu')}
-          className="fixed inset-0 z-(--z-sidebar-backdrop) animate-fade-in bg-backdrop backdrop-blur-sm cursor-pointer md:hidden"
+          className="absolute inset-0 z-(--z-sidebar-backdrop) animate-fade-in bg-backdrop backdrop-blur-sm cursor-pointer md:hidden"
         />
       )}
 
@@ -521,7 +543,7 @@ export const MenuLateral = React.memo(function MenuLateral({
                   onClick={onAuthAction}
                   variant="ghost"
                   size="sm"
-                  className="min-h-9 shrink-0 rounded-full bg-white px-3 text-xs font-semibold text-brand-primary shadow-sm hover:bg-white/90"
+                  className="min-h-11 shrink-0 rounded-md bg-white px-3 text-xs font-semibold text-brand-primary shadow-sm hover:bg-white/90"
                 >
                   {isAuthenticated ? 'Perfil' : 'Entrar'}
                 </Button>
@@ -537,7 +559,7 @@ export const MenuLateral = React.memo(function MenuLateral({
               </>
             )}
           </div>
-          <div className="hidden flex-1 items-center justify-center md:flex">
+          <div className="hidden min-w-0 flex-1 items-center justify-center md:flex">
             <img src={logo} alt="Logo Interno Rotas" className="h-6" width="138" height="24" />
           </div>
 
@@ -560,7 +582,7 @@ export const MenuLateral = React.memo(function MenuLateral({
               }}
               variant="ghost"
               size="sm"
-              className="rounded p-2 text-white hover:bg-white/20 md:hidden"
+              className="size-11 rounded p-2 text-white hover:bg-white/20 md:hidden"
               aria-label={t('header.closeMenu')}
               title={t('header.closeMenu')}
             >
@@ -569,7 +591,7 @@ export const MenuLateral = React.memo(function MenuLateral({
           </div>
         </header>
 
-        <div className="shrink-0 border-b border-card-border bg-background-secondary p-2 lg:p-3">
+        <div hidden={isPlannerOpen} className="shrink-0 bg-background-secondary p-2 lg:p-3">
           <SearchInput
             ref={searchInputRef}
             value={searchTerm}
@@ -581,25 +603,22 @@ export const MenuLateral = React.memo(function MenuLateral({
         </div>
 
         {/* Ação de planejamento de rota */}
-        <div className="shrink-0 border-b border-card-border bg-background-secondary px-2 pb-2 lg:px-3 lg:pb-2.5">
+        <div className="shrink-0 border-b border-card-border bg-background-secondary px-2 pb-2 lg:px-3 lg:pb-2.5 has-aria-expanded:pt-2">
           <button
             type="button"
             data-slot="planner-toggle"
             onClick={() => (isPlannerOpen ? closePlanner() : openPlanner())}
-            className="flex min-h-14 w-full items-center gap-3 rounded-(--shape-md) bg-brand-primary px-3 py-2.5 text-left text-text-inverse transition-[transform,box-shadow,background-color] duration-150 hover:brightness-110 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background-secondary"
+            className="flex min-h-11 w-full items-center gap-3 rounded-(--shape-md) bg-card border border-card-border px-3 py-1 text-left text-brand-primary dark:text-brand-accent transition-[transform,box-shadow,background-color] duration-150 hover:brightness-110 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background-secondary"
             aria-expanded={isPlannerOpen}
-            aria-controls="planner-panel"
+            aria-controls={isPlannerOpen ? 'planner-panel' : undefined}
             aria-label={isPlannerOpen ? 'Fechar planejador de rota' : 'Planejar rota'}
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-(--shape-sm) bg-white/15">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-(--shape-sm)">
               <Route size={18} aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold">
                 {isPlannerOpen ? 'Voltar às linhas' : 'Para onde você vai?'}
-              </span>
-              <span className="block truncate text-xs text-white/80">
-                {isPlannerOpen ? 'Fechar planejador' : 'Encontre linha, parada e horário'}
               </span>
             </span>
             {isPlannerOpen ? (
@@ -628,7 +647,7 @@ export const MenuLateral = React.memo(function MenuLateral({
 
         <nav
           data-slot="list"
-          className={`flex-1 overflow-y-auto bg-background p-4 ${isPlannerOpen ? 'hidden' : ''}`}
+          className={`flex-1 overflow-y-auto bg-background px-3 py-2 ${isPlannerOpen ? 'hidden' : ''}`}
           aria-label={t('list.aria')}
           hidden={isPlannerOpen}
         >
@@ -714,7 +733,7 @@ export const MenuLateral = React.memo(function MenuLateral({
           )}
         </nav>
 
-        <div className="shrink-0 border-t border-card-border bg-background p-4 md:hidden">
+        <div className="shrink-0 border-t border-card-border bg-background p-2 md:hidden">
           <Button
             data-slot="back-to-map"
             onClick={() => {

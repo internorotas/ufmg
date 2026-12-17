@@ -18,7 +18,7 @@ export function AnalyticsConsentBanner() {
       aria-label="Consentimento de privacidade e cookies"
       className="fixed inset-0 z-(--z-modal) flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center"
     >
-      <div className="w-full max-w-md rounded-t-2xl bg-card p-6 shadow-2xl sm:rounded-2xl">
+      <div className="max-h-[95dvh] w-full max-w-md overflow-y-auto rounded-t-xl bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lg sm:rounded-xl">
         <div className="mb-4 flex items-center gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-primary text-white">
             <Cookie size={20} aria-hidden="true" />
@@ -41,7 +41,7 @@ export function AnalyticsConsentBanner() {
         </p>
 
         <div className="mb-5 space-y-2">
-          <div className="flex items-start gap-3 rounded-lg border border-card-border bg-background-secondary px-3 py-2.5">
+          <div className="flex items-start gap-3 py-1">
             <Shield size={15} className="mt-0.5 shrink-0 text-success-text" aria-hidden="true" />
             <div>
               <p className="text-xs font-semibold text-text-primary">Essenciais (sempre ativos)</p>
@@ -50,7 +50,7 @@ export function AnalyticsConsentBanner() {
               </p>
             </div>
           </div>
-          <div className="flex items-start gap-3 rounded-lg border border-card-border bg-background-secondary px-3 py-2.5">
+          <div className="flex items-start gap-3 py-1">
             <BarChart3
               size={15}
               className="mt-0.5 shrink-0 text-brand-primary dark:text-brand-accent"

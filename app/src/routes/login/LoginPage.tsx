@@ -121,12 +121,19 @@ export function LoginPage() {
   // flash do formulário de login em usuários já autenticados.
   if (authStatus === 'booting') {
     return (
-      <div className="flex flex-1 items-center justify-center bg-background-secondary">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-background-secondary">
         <div
           className="size-7 animate-spin rounded-full border-2 border-brand-primary border-t-transparent dark:border-brand-accent"
           role="status"
           aria-label="Carregando"
         />
+        <p className="text-sm text-text-secondary">Verificando sua sessão…</p>
+        <Link
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-primary dark:text-brand-accent"
+          to="/"
+        >
+          Continuar no mapa
+        </Link>
       </div>
     );
   }
@@ -163,10 +170,10 @@ export function LoginPage() {
 
   return (
     <div className="flex flex-1 min-h-0 overflow-hidden bg-background-secondary text-text-primary">
-      <main className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 pt-12 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-12">
+      <main className="flex flex-1 flex-col items-center justify-center-safe overflow-y-auto px-4 py-6">
         <div className="w-full max-w-sm">
           {/* Card */}
-          <div className="surface-card-lg bg-card px-8 py-8">
+          <div className="surface-card-lg bg-card p-5 sm:p-8">
             {/* Brand header */}
             <div className="mb-8 flex flex-col items-center gap-3 text-center">
               <div
@@ -207,7 +214,7 @@ export function LoginPage() {
             <p className="mt-4 text-center text-xs text-text-tertiary">
               <Link
                 to="/"
-                className="surface-card-sm inline-block px-2 py-0.5 hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 rounded-sm"
+                className="inline-flex min-h-11 items-center px-2 underline hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 rounded-sm"
               >
                 Continuar sem login
               </Link>

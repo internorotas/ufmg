@@ -6,7 +6,6 @@
  */
 
 import { normalizarNomeLinha } from '@/lib/utils';
-import { fetchTransitDataBinary } from '@/services/api/transitApi';
 import type { CategoriaLinhas, DadosLinhas, Linha, Parada } from '@/types/data.types';
 
 const DATA_BUILD_ID = import.meta.env.VITE_BUILD_ID;
@@ -149,11 +148,6 @@ class RotasServiceImpl implements IRotasService {
   }
 }
 
-async function loadFromApi(): Promise<{ linhas: CategoriaLinhas; paradas: ParadasPayload }> {
-  const { linhas, paradas } = await fetchTransitDataBinary();
-  return { linhas, paradas: { paradas } };
-}
-
 async function loadFromSourceFallback(): Promise<{
   linhas: CategoriaLinhas;
   paradas: ParadasPayload;
@@ -169,60 +163,15 @@ async function loadFromSourceFallback(): Promise<{
   };
 }
 
-let cachedLoadResult: RotasLoadResult | null = null;
-let loadingServicePromise: Promise<RotasLoadResult> | null = null;
-
-function createLoadResult(
-  source: RotasDataSource,
-  linhas: CategoriaLinhas,
-  paradas: ParadasPayload,
-): RotasLoadResult {
-  return {
-    service: RotasServiceImpl.fromData(linhas, paradas),
-    source,
-    dataVersion: source === 'api' ? 'v1' : DATA_BUILD_ID,
-    updatedAt: new Date().toISOString(),
-    isFallback: source !== 'api',
-  };
-}
-
-export async function loadRotasData(): Promise<RotasLoadResult> {
-  if (cachedLoadResult) {
-    return cachedLoadResult;
-  }
-
-  if (loadingServicePromise) {
-    return loadingServicePromise;
-  }
-
-  loadingServicePromise = (async () => {
-    try {
-      const { linhas, paradas } = await loadFromApi();
-      cachedLoadResult = createLoadResult('api', linhas, paradas);
-      return cachedLoadResult;
-    } catch {
-      // Fallback para módulos TypeScript bundlados (ofuscados no JS)
-      const { linhas, paradas } = await loadFromSourceFallback();
-      cachedLoadResult = createLoadResult('source-fallback', linhas, paradas);
-      return cachedLoadResult;
-    }
-  })();
-
-  try {
-    return await loadingServicePromise;
-  } finally {
-    loadingServicePromise = null;
-  }
-}
-
 export async function loadRotasFallbackData(): Promise<RotasLoadResult> {
   const { linhas, paradas } = await loadFromSourceFallback();
-  return createLoadResult('source-fallback', linhas, paradas);
-}
-
-export async function loadRotasService(): Promise<IRotasService> {
-  const result = await loadRotasData();
-  return result.service;
+  return {
+    service: RotasServiceImpl.fromData(linhas, paradas),
+    source: 'source-fallback',
+    dataVersion: DATA_BUILD_ID || 'unknown',
+    updatedAt: '',
+    isFallback: true,
+  };
 }
 
 // Instância vazia para evitar null checks durante bootstrap.

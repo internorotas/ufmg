@@ -71,7 +71,7 @@ export function ResearchDashboardPage() {
   }, [linhaId]);
 
   return (
-    <main className="min-h-dvh bg-background-secondary px-4 py-6 text-text-primary sm:px-6">
+    <main className="h-dvh overflow-y-auto bg-background-secondary px-4 py-6 text-text-primary sm:px-6">
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
         <header className="surface-card bg-card px-5 py-5">
           <div className="flex items-start gap-3">

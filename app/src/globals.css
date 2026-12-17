@@ -9,8 +9,6 @@
 
 /* O tema é controlado pelo ThemeProvider através da classe .dark no <html>. */
 @custom-variant dark (&:where(.dark, .dark *));
-/* leaflet.css movido para Mapa.tsx (componente lazy) para não gerar
-   preloads das imagens do Leaflet durante o carregamento inicial. */
 
 /* Garante que html/body/#root preencham 100% da viewport — crítico para iOS/WebKit */
 html,
@@ -79,7 +77,7 @@ body,
 
   /* Cores da Marca (Preservadas) */
   /* --color-brand-primary: #f00631; */ /* Vermelho Natal  */
-  --color-brand-primary: #2c0eeb; /* Azul Elétrico */
+  --color-brand-primary: #283bc7; /* Azul Elétrico */
   --color-brand-secondary: #ecdcc4; /* Bege Areia */
   --color-brand-accent: #ffa400; /* Laranja Âmbar */
   --color-brand-dark: #1a1819; /* Preto Carvão */
@@ -96,23 +94,23 @@ body,
 
   /* Backgrounds */
   --background: #ffffff;
-  --background-secondary: #f5f5f5; /* Neutral 100 */
-  --sidebar-background: #f5f5f5; /* Neutral 100 — mais distinto do card branco */
+  --background-secondary: #f1f4fa; /* Neutral 100 */
+  --sidebar-background: #f1f4fa; /* Neutral 100 — mais distinto do card branco */
   --modal-background: #ffffff;
   --backdrop: rgba(0, 0, 0, 0.5);
 
   /* Cards & Inputs */
   --card-background: #ffffff;
   --card-hover: #fafafa; /* Neutral 50 */
-  --card-border: #e5e5e5; /* Neutral 200 */
+  --card-border: #d7deea; /* Neutral 200 */
   --input-background: #fafafa; /* Neutral 50 */
   --input-border: #737373; /* Neutral 500 — contraste suficiente no fundo de input */
-  --focus: #2c0eeb;
+  --focus: #283bc7;
 
   /* Texto */
-  --text-primary: #171717; /* Neutral 900 */
-  --text-secondary: #525252; /* Neutral 600 */
-  --text-tertiary: #666666; /* Neutral 600 — AA também sobre superfícies neutras */
+  --text-primary: #172134; /* Neutral 900 */
+  --text-secondary: #42516b; /* Neutral 600 */
+  --text-tertiary: #53637b; /* Neutral 600 — AA também sobre superfícies neutras */
   --text-inverse: #ffffff;
 
   /* Semantic: Success (Verde) - Ajustado para WCAG */
@@ -152,7 +150,7 @@ body,
   --heatmap-level-2-border: #a8a5f0;
   --heatmap-level-3-bg: #7469f0;
   --heatmap-level-3-border: #5a4de8;
-  --heatmap-level-4-bg: #2c0eeb;
+  --heatmap-level-4-bg: #283bc7;
   --heatmap-level-4-border: #2409c2;
 
   --gamification-bronze-bg: #f8ede1;
@@ -194,15 +192,15 @@ body,
   /* M3 Expressive — Escala de forma (shape scale) */
   --shape-xs: 4px;
   --shape-sm: 8px;
-  --shape-md: 12px;
-  --shape-lg: 16px;
-  --shape-xl: 24px;
-  --shape-2xl: 28px;
+  --shape-md: 8px;
+  --shape-lg: 10px;
+  --shape-xl: 14px;
+  --shape-2xl: 18px;
   --shape-full: 9999px;
 
   /* M3 Expressive — Elevação (sombras gaussianas, sem offset) */
-  --elevation-1: 0 1px 2px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.06);
-  --elevation-2: 0 2px 4px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.06);
+  --elevation-1: 0 1px 2px rgb(9 23 54 / 8%);
+  --elevation-2: 0 2px 6px rgb(9 23 54 / 14%);
   --elevation-3: 0 4px 8px rgba(0, 0, 0, 0.1), 0 2px 4px rgba(0, 0, 0, 0.06);
   --elevation-4: 0 8px 16px rgba(0, 0, 0, 0.12), 0 3px 6px rgba(0, 0, 0, 0.06);
   --elevation-5: 0 16px 32px rgba(0, 0, 0, 0.14), 0 6px 12px rgba(0, 0, 0, 0.08);
@@ -230,27 +228,28 @@ body,
 }
 
 .dark {
+  color-scheme: dark;
   /* --- Dark Mode --- */
 
   /* Backgrounds */
-  --background: #0a0a0a; /* Neutral 950 */
-  --background-secondary: #171717; /* Neutral 900 */
-  --sidebar-background: #171717; /* Neutral 900 — mais distinto do card */
-  --modal-background: #171717;
+  --background: #0e1523; /* Neutral 950 */
+  --background-secondary: #172134; /* Neutral 900 */
+  --sidebar-background: #172134; /* Neutral 900 — mais distinto do card */
+  --modal-background: #172134;
   --backdrop: rgba(0, 0, 0, 0.7);
 
   /* Cards & Inputs */
-  --card-background: #171717; /* Neutral 900 */
-  --card-hover: #262626; /* Neutral 800 */
-  --card-border: #262626; /* Neutral 800 */
-  --input-background: #262626; /* Neutral 800 */
-  --input-border: #404040; /* Neutral 700 */
-  --focus: #8778f7;
+  --card-background: #172134; /* Neutral 900 */
+  --card-hover: #233149; /* Neutral 800 */
+  --card-border: #33435d; /* Neutral 800 */
+  --input-background: #233149; /* Neutral 800 */
+  --input-border: #73839e; /* Neutral 700 */
+  --focus: #a8bdff;
 
   /* Texto */
   --text-primary: #fafafa; /* Neutral 50 */
-  --text-secondary: #d4d4d4; /* Neutral 300 */
-  --text-tertiary: #a3a3a3; /* Neutral 400 — 4.5:1 on dark card backgrounds */
+  --text-secondary: #d2dced; /* Neutral 300 */
+  --text-tertiary: #aabbd4; /* Neutral 400 — 4.5:1 on dark card backgrounds */
   --text-inverse: #ffffff;
 
   /* Semantic: Success (Verde) - Dark Mode */
@@ -288,7 +287,7 @@ body,
   --heatmap-level-2-border: #453fa0;
   --heatmap-level-3-bg: #5c50c9;
   --heatmap-level-3-border: #6f61e0;
-  --heatmap-level-4-bg: #8778f7;
+  --heatmap-level-4-bg: #a8bdff;
   --heatmap-level-4-border: #a396fa;
 
   --gamification-bronze-bg: #4a2f19;
@@ -328,8 +327,8 @@ body,
   --gamification-gps-uncertain-text: #fef08a;
 
   /* M3 Expressive — Elevação dark (sombras mais pronunciadas) */
-  --elevation-1: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
-  --elevation-2: 0 2px 6px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.2);
+  --elevation-1: 0 1px 2px rgb(9 23 54 / 8%);
+  --elevation-2: 0 2px 6px rgb(9 23 54 / 14%);
   --elevation-3: 0 4px 12px rgba(0, 0, 0, 0.4), 0 2px 5px rgba(0, 0, 0, 0.2);
   --elevation-4: 0 8px 20px rgba(0, 0, 0, 0.45), 0 3px 8px rgba(0, 0, 0, 0.25);
   --elevation-5: 0 16px 40px rgba(0, 0, 0, 0.5), 0 6px 15px rgba(0, 0, 0, 0.25);
@@ -712,6 +711,32 @@ p {
   }
 }
 
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  textarea {
+    font-size: max(1rem, 16px);
+  }
+}
+
+.more-row {
+  @apply flex min-h-14 w-full items-center px-1 py-3 text-left transition-colors hover:bg-card-hover;
+}
+
+@container (height < 18rem) {
+  .map-actions {
+    max-height: calc(100% - 2.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+  }
+}
+
 /* Marcador destacado — pisca para chamar atenção do usuário após selecionar
    uma parada no modal de itinerário. A animação combina escala e opacidade
    para um efeito natural sem causar layout shift. */
@@ -750,12 +775,12 @@ body {
    Classes customizadas para tamanhos de texto comuns sem valores arbitrários
    ============================================================================ */
 .text-micro {
-  font-size: 10px;
+  font-size: 0.6875rem;
   line-height: 1.4;
 }
 
 .text-tiny {
-  font-size: 11px;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 
@@ -766,27 +791,21 @@ body {
 
 /* ============================================================================
    SURFACE UTILITIES
-   Linguagem visual: borda sutil + sombra gaussiana sem offset (tokens M3
-   Expressive shape e elevation, ver bloco :root acima). Substitui o antigo
-   Neo-Brutalismo (borda sólida + sombra com offset).
-   Mantêm contraste de borda e texto através dos tokens de tema.
+   Superfícies de conteúdo e controles interativos.
    ============================================================================ */
 
 .surface-card {
   border: 1px solid var(--card-border);
-  box-shadow: var(--elevation-2);
   border-radius: var(--shape-lg);
 }
 
 .surface-card-sm {
   border: 1px solid var(--card-border);
-  box-shadow: var(--elevation-1);
   border-radius: var(--shape-md);
 }
 
 .surface-card-lg {
   border: 1px solid var(--card-border);
-  box-shadow: var(--elevation-3);
   border-radius: var(--shape-xl);
 }
 

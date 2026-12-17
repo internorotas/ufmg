@@ -7,6 +7,7 @@ import {
   LiveGpsFetchError,
   type LiveGpsFetchStatus,
 } from '@/features/gps/api/gpsClient';
+import { tenantSlug } from '@/tenants/tenantConfig';
 
 const POLL_INTERVAL_MS = 10_000;
 const LIVE_DATA_TTL_MS = 2 * 60 * 1000;
@@ -17,24 +18,27 @@ export interface AllLiveGpsPositionsState {
   lastUpdatedAt: number | null;
 }
 
-export function useAllLiveGpsPositionsState(): AllLiveGpsPositionsState {
+export function useAllLiveGpsPositionsState(enabled = true): AllLiveGpsPositionsState {
   const accessToken = useAuthStore((state) => state.accessToken);
+  const userId = useAuthStore((state) => state.user?.id ?? null);
   const isAuthenticated = Boolean(accessToken);
   const [now, setNow] = useState(() => Date.now());
   const query = useQuery({
-    queryKey: ['gps', 'live', isAuthenticated ? 'authenticated' : 'anonymous'],
+    queryKey: ['gps', 'live', tenantSlug, userId, isAuthenticated],
     queryFn: ({ signal }) => getAllLiveGpsPositions(isAuthenticated, signal),
+    enabled,
     staleTime: POLL_INTERVAL_MS,
-    refetchInterval: POLL_INTERVAL_MS,
+    refetchInterval: enabled ? POLL_INTERVAL_MS : false,
     refetchOnWindowFocus: true,
     refetchIntervalInBackground: false,
     retry: false,
   });
 
   useEffect(() => {
+    if (!enabled) return;
     const id = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [enabled]);
 
   const lastUpdatedAt = query.dataUpdatedAt > 0 ? query.dataUpdatedAt : null;
   const expired = lastUpdatedAt === null || now - lastUpdatedAt > LIVE_DATA_TTL_MS;

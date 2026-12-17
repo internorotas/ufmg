@@ -5,9 +5,9 @@
   },
   "labels": {
     "nextDeparture": "Próxima saída",
-    "last": "Último",
-    "following": "Seguinte",
-    "details": "Ver Detalhes"
+    "last": "Anterior",
+    "following": "Próxima saída",
+    "details": "Horários e itinerário"
   },
   "favoriteAction": {
     "add": "Adicionar linha {{nome}} aos favoritos",

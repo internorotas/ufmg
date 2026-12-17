@@ -38,7 +38,10 @@ function jitter(ms: number): number {
 // P0.4 (frontend) — endpoints /transit/bhtrans/* são públicos: enviar
 // Authorization não muda a resposta e um token expirado nunca deve poder
 // derrubar um recurso público. `withTenantHeaders()` já cobre o tenant.
-export function useBhtransLivePositions(isAuthenticated: boolean): BhtransLiveState {
+export function useBhtransLivePositions(
+  isAuthenticated: boolean,
+  enabled = true,
+): BhtransLiveState {
   const [state, setState] = useState<BhtransLiveState>({
     status: 'loading',
     positions: [],
@@ -46,6 +49,7 @@ export function useBhtransLivePositions(isAuthenticated: boolean): BhtransLiveSt
   });
 
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let inFlight: AbortController | null = null;
@@ -133,7 +137,7 @@ export function useBhtransLivePositions(isAuthenticated: boolean): BhtransLiveSt
       inFlight?.abort();
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [isAuthenticated]);
+  }, [enabled, isAuthenticated]);
 
   return state;
 }

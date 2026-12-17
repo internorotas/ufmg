@@ -1,7 +1,6 @@
 /**
  * BottomNav - Barra inferior de navegação primária
- * Aparece em páginas internas (AppShell). Substitui a falta de nav consistente
- * entre /perfil, /ranking, /sobre e /mais.
+ * Compartilhada pelo mapa e pelas páginas internas.
  */
 
 import { Link, useLocation } from 'react-router-dom';
@@ -19,17 +18,17 @@ export function BottomNav() {
     <nav
       aria-label="Navegação principal"
       className={cn(
-        'fixed inset-x-0 bottom-0 z-(--z-bottom-nav) w-full border-t border-(--card-border) bg-sidebar shadow-[0_-4px_16px_rgba(0,0,0,0.12)] md:hidden',
+        'relative shrink-0 z-(--z-bottom-nav) w-full border-t border-(--card-border) bg-sidebar md:hidden',
         'pb-[env(safe-area-inset-bottom)]',
       )}
     >
-      <ul className="mx-auto flex w-full max-w-5xl items-stretch justify-around gap-1 p-1">
+      <ul className="mx-auto flex w-full max-w-5xl items-stretch justify-around px-1">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const resolvedTo = !isAuthenticated && item.anonymousTo ? item.anonymousTo : item.to;
           const active = isNavItemActive(location.pathname, item, resolvedTo);
           return (
-            <li key={item.to} className="min-w-0 flex-1">
+            <li key={item.to} className="min-w-0 flex-auto">
               <Link
                 to={resolvedTo}
                 aria-current={active ? 'page' : undefined}
@@ -43,11 +42,11 @@ export function BottomNav() {
                     });
                 }}
                 className={cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-1 rounded-(--shape-md) px-2 py-2 text-xs font-medium',
+                  'flex min-h-15 flex-col items-center justify-center gap-1 border-t-[3px] px-0.5 py-1 text-[clamp(0.6875rem,3vw,0.75rem)] [overflow-wrap:anywhere] font-medium',
                   'transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary dark:focus-visible:ring-brand-accent',
                   active
-                    ? 'bg-brand-primary/12 text-brand-primary shadow-(--elevation-1) dark:bg-brand-accent/12 dark:text-brand-accent'
-                    : 'text-text-secondary hover:text-text-primary',
+                    ? 'border-current font-semibold text-brand-primary dark:text-brand-accent'
+                    : 'border-transparent text-text-secondary hover:text-text-primary',
                 )}
               >
                 <Icon size={22} aria-hidden="true" />

@@ -175,7 +175,7 @@ const GPS_VALIDATION_THRESHOLD_M = 300;
  * Componente interno que consome o contexto de rotas.
  * Separado do App principal para que o useRotas funcione dentro do Provider.
  */
-function AppContent() {
+function AppContent({ active }: { active: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -259,6 +259,7 @@ function AppContent() {
   // Deep link de compartilhamento (?linha=idRota / ?parada=idParada — ver lib/shareLinks.ts).
   // Consome uma única vez, assim que os dados carregarem, e limpa a query da URL.
   useEffect(() => {
+    if (!active) return;
     if (todasParadas.length === 0 && linhasData.categoriasDias.length === 0) return;
 
     const params = new URLSearchParams(location.search);
@@ -280,6 +281,7 @@ function AppContent() {
 
     navigate(location.pathname, { replace: true });
   }, [
+    active,
     linhasData,
     todasParadas,
     location.search,
@@ -322,9 +324,10 @@ function AppContent() {
   });
 
   useEffect(() => {
+    if (!active) return;
     const currentPath = stripAppBasePath(location.pathname);
     trackPageView(currentPath === '/' ? '/home' : currentPath);
-  }, [location.pathname, trackPageView]);
+  }, [active, location.pathname, trackPageView]);
 
   useEffect(() => {
     setLegalModal(resolveLegalModalFromPath(location.pathname));
@@ -386,7 +389,9 @@ function AppContent() {
   }, []);
 
   const handleOpenMenu = useCallback(() => {
-    usePlannerStore.getState().openMenuFn?.();
+    const planner = usePlannerStore.getState();
+    if (planner.mode === 'idle') planner.openPlanner();
+    planner.openMenuFn?.();
   }, []);
 
   // Quando GPS permission chega após seleção de linha, inicia o rastreio automaticamente.
@@ -569,6 +574,10 @@ function AppContent() {
         : [],
     [linhasData, isOfflineDataFallback, isCalendarReady],
   );
+  const todasLinhas = useMemo(
+    () => linhasData.categoriasDias.flatMap((categoria) => categoria.linhas),
+    [linhasData],
+  );
 
   const handleInfoBannerDismiss = useCallback(() => {
     sessionStorage.setItem('info-banner-dismissed', '1');
@@ -630,7 +639,7 @@ function AppContent() {
   };
 
   return (
-    <div className="relative flex flex-1 min-h-0 w-full overflow-hidden bg-background pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
+    <div className="relative flex flex-1 min-h-0 w-full overflow-hidden bg-background">
       <OnboardingModal />
       <a
         href="#main-content"
@@ -683,13 +692,13 @@ function AppContent() {
             id="main-content"
             tabIndex={-1}
             aria-label="Mapa das rotas"
-            className="relative h-full w-full grow"
+            className="relative min-w-0 flex-1 h-full"
           >
             <div
               aria-live="polite"
-              className="pointer-events-none absolute left-16 right-3 top-3 z-(--z-banner) flex flex-col gap-2 md:left-auto md:w-full md:max-w-lg"
+              className={`pointer-events-none absolute left-16 right-16 ${linhaSelecionada ? 'top-16' : 'top-2'} z-(--z-map-decor) mx-auto flex max-h-[40%] max-w-md flex-col gap-2 overflow-y-auto`}
             >
-              {hasSeenOnboarding && (
+              {hasSeenOnboarding && !currentCalendarPeriod && (
                 <div className="pointer-events-auto">
                   <CalendarCoverageBanner status={calendarStatus} />
                 </div>
@@ -702,22 +711,27 @@ function AppContent() {
                   />
                 </div>
               )}
-              {hasSeenOnboarding && !currentCalendarPeriod && !infoBannerDismissed && (
-                <div className="pointer-events-auto">
-                  <InfoBanner onDismiss={handleInfoBannerDismiss} />
-                </div>
-              )}
+              {hasSeenOnboarding &&
+                !linhaSelecionada &&
+                !paradaSelecionada &&
+                !currentCalendarPeriod &&
+                calendarStatus === 'completa' &&
+                !infoBannerDismissed && (
+                  <div className="pointer-events-auto">
+                    <InfoBanner onDismiss={handleInfoBannerDismiss} />
+                  </div>
+                )}
               {feedbackMessage ? (
                 <div
                   role="alert"
                   aria-label="Aviso de login necessário"
-                  className="pointer-events-auto flex items-center gap-3 rounded-xl border border-warning-border bg-warning-bg px-3 py-2.5 text-sm text-warning-text shadow-lg"
+                  className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-lg border border-warning-border bg-warning-bg px-3 py-2 text-sm text-warning-text"
                 >
                   <span className="flex-1">{feedbackMessage}</span>
                   <button
                     type="button"
                     onClick={() => navigate('/login', { state: { from: location.pathname } })}
-                    className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md bg-warning-text px-3 text-xs font-semibold text-warning-bg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-text focus-visible:ring-offset-2 focus-visible:ring-offset-warning-bg"
+                    className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-md bg-warning-text px-3 text-xs font-semibold text-warning-bg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-text focus-visible:ring-offset-2 focus-visible:ring-offset-warning-bg"
                   >
                     Entrar
                   </button>
@@ -745,9 +759,11 @@ function AppContent() {
             >
               <Suspense fallback={<LoadingMap />}>
                 <Mapa
+                  active={active}
                   ref={mapaRef}
                   todasParadas={todasParadas}
                   linhasAtivas={linhasAtivas}
+                  todasLinhas={todasLinhas}
                   linhaSelecionada={linhaSelecionada}
                   paradaSelecionada={paradaSelecionada}
                   localizacaoUsuario={localizacao}
@@ -763,34 +779,38 @@ function AppContent() {
           </main>
         </div>
 
-        <ModalManager
-          erroLocalizacao={erroLocalizacao}
-          carregandoLocalizacao={carregandoLocalizacao}
-          mostrarModalPermissao={mostrarModalPermissao}
-          mostrarModalLonge={mostrarModalLonge}
-          onClosePermissao={fecharModalPermissao}
-          onCloseLonge={fecharModalLonge}
-          onPermitirLocalizacao={() => {
-            solicitarAutoCenter();
-            solicitarPermissaoNavegador();
-            trackEvent({
-              event: 'location_permission_granted',
-              category: 'preferences',
-              action: 'location_permission_granted',
-            });
-          }}
-          onVoltarAoCampus={handleVoltarAoCampus}
-          onContinuarAqui={handleContinuarAqui}
-        />
+        {active && (
+          <ModalManager
+            erroLocalizacao={erroLocalizacao}
+            carregandoLocalizacao={carregandoLocalizacao}
+            mostrarModalPermissao={mostrarModalPermissao}
+            mostrarModalLonge={mostrarModalLonge}
+            onClosePermissao={fecharModalPermissao}
+            onCloseLonge={fecharModalLonge}
+            onPermitirLocalizacao={() => {
+              solicitarAutoCenter();
+              solicitarPermissaoNavegador();
+              trackEvent({
+                event: 'location_permission_granted',
+                category: 'preferences',
+                action: 'location_permission_granted',
+              });
+            }}
+            onVoltarAoCampus={handleVoltarAoCampus}
+            onContinuarAqui={handleContinuarAqui}
+          />
+        )}
 
-        <GpsLinePickerModal
-          open={isGpsLinePickerOpen}
-          onClose={() => setIsGpsLinePickerOpen(false)}
-          linhasData={linhasData}
-          onSelect={handleGpsLinePick}
-        />
+        {active && (
+          <GpsLinePickerModal
+            open={isGpsLinePickerOpen}
+            onClose={() => setIsGpsLinePickerOpen(false)}
+            linhasData={linhasData}
+            onSelect={handleGpsLinePick}
+          />
+        )}
 
-        {gpsWarning && (
+        {active && gpsWarning && (
           <GpsPositionWarningDialog
             open={true}
             linha={gpsWarning.linha}
@@ -804,28 +824,34 @@ function AppContent() {
           />
         )}
 
-        <InactivityWarningDialog
-          open={isInactivityWarningOpen}
-          onContinue={() => {
-            setIsInactivityWarningOpen(false);
-            resetInactivityTimer();
-          }}
-        />
+        {active && (
+          <InactivityWarningDialog
+            open={isInactivityWarningOpen}
+            onContinue={() => {
+              setIsInactivityWarningOpen(false);
+              resetInactivityTimer();
+            }}
+          />
+        )}
 
-        <LegalModal modalType={legalModal} onClose={handleCloseLegalModal} />
+        {active && <LegalModal modalType={legalModal} onClose={handleCloseLegalModal} />}
 
         <OfflineToast show={showOfflineToast} />
 
-        <ProfileSheet isOpen={isProfileSheetOpen} onOpenChange={setIsProfileSheetOpen} />
+        {active && (
+          <ProfileSheet isOpen={isProfileSheetOpen} onOpenChange={setIsProfileSheetOpen} />
+        )}
 
-        <PlannerSummarySheet
-          isOpen={isSummarySheetOpen}
-          onClose={() => setIsSummarySheetOpen(false)}
-          onBackToResults={() => {
-            setIsSummarySheetOpen(false);
-            usePlannerStore.getState().openMenuFn?.();
-          }}
-        />
+        {active && (
+          <PlannerSummarySheet
+            isOpen={isSummarySheetOpen}
+            onClose={() => setIsSummarySheetOpen(false)}
+            onBackToResults={() => {
+              setIsSummarySheetOpen(false);
+              usePlannerStore.getState().openMenuFn?.();
+            }}
+          />
+        )}
 
         {authFeedbackMessage ? (
           <div
@@ -843,6 +869,17 @@ function AppContent() {
 
 function AuthenticatedAppShell() {
   useAuthBootstrap();
+  const location = useLocation();
+  const isMap = ['/', '/privacidade', '/termos'].includes(stripAppBasePath(location.pathname));
+  const [retainMap, setRetainMap] = useState(isMap);
+  useEffect(() => {
+    if (isMap) {
+      setRetainMap(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setRetainMap(false), 120_000);
+    return () => window.clearTimeout(timer);
+  }, [isMap]);
 
   return (
     <RotasProvider>
@@ -850,24 +887,34 @@ function AuthenticatedAppShell() {
         <NotificacaoProvider>
           <LocationProvider>
             <GpsSessionProvider>
-              <div className="flex h-dvh bg-background text-text-primary">
+              <div className="flex h-dvh flex-col md:flex-row bg-background text-text-primary">
                 <NavRail />
-                <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+                <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                   <Suspense fallback={<PageLoading />}>
-                    <Routes>
-                      <Route path="/" element={<AppContent />} />
-                      <Route path="/privacidade" element={<AppContent />} />
-                      <Route path="/termos" element={<AppContent />} />
-                      <Route path="/sobre" element={<AboutPage />} />
-                      <Route path="/login" element={<LoginPage />} />
-                      <Route path="/perfil" element={<ProfilePage />} />
-                      <Route path="/ranking" element={<RankingPage />} />
-                      <Route path="/linhas" element={<LinhasPage />} />
-                      <Route path="/proximos" element={<ProximosPage />} />
-                      <Route path="/mais" element={<MorePage />} />
-                      <Route path="/apoio/retorno" element={<SupportReturnPage />} />
-                      <Route path="*" element={<Navigate to="/" replace />} />
-                    </Routes>
+                    {(isMap || retainMap) && (
+                      <div
+                        className={`absolute inset-0 flex flex-col ${isMap ? '' : 'invisible pointer-events-none'}`}
+                        inert={!isMap}
+                        aria-hidden={!isMap}
+                      >
+                        <AppContent active={isMap} />
+                      </div>
+                    )}
+                    {!isMap && (
+                      <div className="absolute inset-0 flex flex-col overflow-auto">
+                        <Routes>
+                          <Route path="/sobre" element={<AboutPage />} />
+                          <Route path="/login" element={<LoginPage />} />
+                          <Route path="/perfil" element={<ProfilePage />} />
+                          <Route path="/ranking" element={<RankingPage />} />
+                          <Route path="/linhas" element={<LinhasPage />} />
+                          <Route path="/proximos" element={<ProximosPage />} />
+                          <Route path="/mais" element={<MorePage />} />
+                          <Route path="/apoio/retorno" element={<SupportReturnPage />} />
+                          <Route path="*" element={<Navigate to="/" replace />} />
+                        </Routes>
+                      </div>
+                    )}
                   </Suspense>
                 </div>
                 <BottomNav />

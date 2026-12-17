@@ -27,12 +27,14 @@ function calcularTodasPosicoes(
 export function useAllBusPositions(
   linhas: Linha[],
   todasParadas: Parada[],
+  enabled = true,
 ): Map<string, PosicaoTeorica> {
   const [posicoes, setPosicoes] = useState<Map<string, PosicaoTeorica>>(() =>
     calcularTodasPosicoes(linhas, todasParadas, new Date()),
   );
 
   useEffect(() => {
+    if (!enabled) return;
     setPosicoes(calcularTodasPosicoes(linhas, todasParadas, new Date()));
 
     const id = setInterval(() => {
@@ -40,7 +42,7 @@ export function useAllBusPositions(
     }, 5_000);
 
     return () => clearInterval(id);
-  }, [linhas, todasParadas]);
+  }, [enabled, linhas, todasParadas]);
 
   return posicoes;
 }
