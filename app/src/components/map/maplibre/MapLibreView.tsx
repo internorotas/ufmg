@@ -76,6 +76,7 @@ function toMaplibreTiles(leafletUrl: string): string[] {
 }
 
 export interface MapLibreViewProps {
+  active?: boolean;
   todasParadas: Parada[];
   linhasAtivas: Linha[];
   linhaSelecionada: Linha | null;
@@ -96,6 +97,7 @@ export interface MapLibreViewProps {
 }
 
 export function MapLibreView({
+  active = true,
   todasParadas,
   linhasAtivas,
   linhaSelecionada,
@@ -333,7 +335,7 @@ export function MapLibreView({
   // Linhas com GPS ao vivo (mapa colaborativo) nunca aparecem também como
   // estimativa teórica — cada linha some do MapLibreAllBusMarkers assim que
   // vira um marcador "AO VIVO" em MapLibreLiveGpsMarkers/MapLibreGpsLiveBusMarker.
-  const liveGps = useAllLiveGpsPositionsState();
+  const liveGps = useAllLiveGpsPositionsState(active);
   const posicoesAoVivo = liveGps.positions;
   const linhasComGpsAoVivo = useMemo(() => {
     const excluidas = new Set<string>();
@@ -399,6 +401,7 @@ export function MapLibreView({
         />
 
         <MapLibreAllBusMarkers
+          active={active}
           linhas={linhasAtivas}
           todasParadas={todasParadas}
           linhasExcluidas={linhasComGpsAoVivo}
@@ -410,7 +413,7 @@ export function MapLibreView({
           linhaExcluidaId={linhaGpsAtivaTemPosicoes ? null : (linhaGpsAtiva?.idRota ?? null)}
         />
 
-        <MapLibreBhtransMarkers />
+        <MapLibreBhtransMarkers active={active} />
 
         {linhaGpsAtiva && !linhaGpsAtivaTemPosicoes && (
           <MapLibreGpsLiveBusMarker

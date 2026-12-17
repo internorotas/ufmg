@@ -25,6 +25,7 @@ import { WeatherChip } from './map/WeatherChip';
 export type { MapaRef };
 
 export interface MapaProps {
+  active?: boolean;
   todasParadas: Parada[];
   linhasAtivas: Linha[];
   linhaSelecionada: Linha | null;
@@ -46,6 +47,7 @@ export interface MapaProps {
 }
 
 export function Mapa({
+  active = true,
   todasParadas,
   linhasAtivas,
   linhaSelecionada,
@@ -158,6 +160,7 @@ export function Mapa({
         </div>
 
         <MapLibreView
+          active={active}
           ref={ref}
           todasParadas={todasParadas}
           linhasAtivas={linhasAtivas}

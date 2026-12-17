@@ -9,6 +9,7 @@ import { getContrastingTextColor, hexToRgba } from '@/lib/utils';
 import type { Linha, Parada } from '@/types/data.types';
 
 interface MapLibreAllBusMarkersProps {
+  active?: boolean;
   linhas: Linha[];
   todasParadas: Parada[];
   /** Números de linha a esconder — travada pela sessão + toda linha com GPS ao vivo (evita marcador duplicado) */
@@ -105,11 +106,12 @@ export function BusMarkerPopup({ linha, pos, onVerLinha }: BusMarkerPopupProps) 
 }
 
 export const MapLibreAllBusMarkers = memo(function MapLibreAllBusMarkers({
+  active = true,
   linhas,
   todasParadas,
   linhasExcluidas,
 }: MapLibreAllBusMarkersProps) {
-  const posicoes = useAllBusPositions(linhas, todasParadas);
+  const posicoes = useAllBusPositions(linhas, todasParadas, active);
   const [selectedIdRota, setSelectedIdRota] = useState<string | null>(null);
   const linhaMap = useMemo(() => new Map(linhas.map((l) => [l.idRota, l])), [linhas]);
   const { selecionarLinha, limparSelecao } = useRotasSelection();

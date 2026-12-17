@@ -118,9 +118,13 @@ export function BhtransCard({ linhaId, nome, recordedAt, fetchedAt }: BhtransCar
   );
 }
 
-export const MapLibreBhtransMarkers = memo(function MapLibreBhtransMarkers() {
+export const MapLibreBhtransMarkers = memo(function MapLibreBhtransMarkers({
+  active = true,
+}: {
+  active?: boolean;
+}) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const { status, positions, fetchedAt } = useBhtransLivePositions(isAuthenticated);
+  const { status, positions, fetchedAt } = useBhtransLivePositions(isAuthenticated, active);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   if (positions.length === 0) {
