@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useLocationContext } from '@/contexts/LocationContext';
-import { useRotas, useRotasSelection } from '@/contexts/RotasContext';
+import { useRotas, useRotasData, useRotasSelection } from '@/contexts/RotasContext';
 import { useNearestStopsQuery } from '@/features/transit-data/queries/useNearestStopsQuery';
 import { useParadasFavoritas } from '@/hooks/useParadasFavoritas';
 import { formatDistanceKm } from '@/lib/formatters';
@@ -26,20 +26,26 @@ function ParadaCard({
   onToggleFavorita: () => void;
   onClick: () => void;
 }) {
+  const { rotasService } = useRotasData();
   return (
-    <div className="surface-card flex w-full items-center gap-2 p-4 transition hover:-translate-y-px hover:shadow-(--elevation-2)">
+    <div className="flex w-full items-center gap-2 border-b border-card-border py-3 hover:bg-card-hover">
       <button
         type="button"
         onClick={onClick}
-        className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary rounded"
+        className="flex min-w-0 flex-1 flex-wrap items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary rounded"
         aria-label={`Abrir parada ${parada.nome} no mapa`}
       >
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-text-primary">{parada.nome}</p>
+        <div className="min-w-0 flex-1 basis-36">
+          <p className="break-words font-semibold text-text-primary">{parada.nome}</p>
           <div className="mt-1 flex flex-wrap gap-1">
             {parada.linhasAtendidas.slice(0, 4).map((linha) => (
-              <Badge key={linha} variant="primary" size="xs">
-                {linha}
+              <Badge
+                key={linha}
+                variant="neutral"
+                size="xs"
+                className="h-auto min-h-5 max-w-full whitespace-normal break-words text-left"
+              >
+                {rotasService.getLinhaById(linha)?.nome ?? linha}
               </Badge>
             ))}
             {parada.linhasAtendidas.length > 4 && (
@@ -65,7 +71,7 @@ function ParadaCard({
           isFavorita ? `Remover ${parada.nome} dos favoritos` : `Favoritar ${parada.nome}`
         }
         aria-pressed={isFavorita}
-        className="flex size-9 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+        className="flex size-11 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
       >
         <Heart
           size={16}
@@ -102,7 +108,7 @@ export function ProximosPage() {
 
   return (
     <AppShell title="Próximos" description="Paradas e previsões perto de você">
-      <div className="mx-auto w-full max-w-md flex-1 space-y-4 px-4 py-4">
+      <div className="mx-auto w-full max-w-xl flex-1 space-y-4">
         {/* Seção de favoritas */}
         {paradasFavoritas.length > 0 && (
           <section aria-labelledby="favoritas-heading">
@@ -139,19 +145,19 @@ export function ProximosPage() {
 
           {!localizacao ? (
             <EmptyState
-              tone="success"
+              tone="neutral"
               size="lg"
               icon={<MapPinned size={40} />}
               title={carregando ? 'Obtendo localização...' : 'Localização necessária'}
               description={
                 carregando
                   ? 'Aguarde enquanto obtemos sua posição.'
-                  : 'Ative sua localização para ver paradas próximas, distância a pé, e previsões em tempo real.'
+                  : 'Ative a localização para consultar as paradas mais próximas e a distância até elas.'
               }
               action={
                 carregando
                   ? undefined
-                  : { label: 'Ativar Localização', onClick: () => void iniciarRastreamento() }
+                  : { label: 'Ativar localização', onClick: () => void iniciarRastreamento() }
               }
             />
           ) : (
@@ -170,7 +176,7 @@ export function ProximosPage() {
                 />
               )}
 
-              {paradas?.length === 0 && (
+              {!isLoading && !isError && paradas?.length === 0 && (
                 <EmptyState
                   tone="neutral"
                   icon={<Navigation size={32} />}
@@ -202,7 +208,7 @@ export function ProximosPage() {
 
               {paradas && paradas.length > 0 && (
                 <Button variant="ghost" size="sm" onClick={() => void refetch()} fullWidth>
-                  Atualizar localização
+                  Atualizar paradas
                 </Button>
               )}
             </div>

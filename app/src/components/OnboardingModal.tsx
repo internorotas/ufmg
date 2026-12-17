@@ -66,7 +66,7 @@ export function OnboardingModal() {
             </Dialog.Description>
           </div>
 
-          <div className="flex gap-2 border-t border-card-border p-3">
+          <div className="flex flex-wrap gap-2 border-t border-card-border p-3">
             <Button variant="ghost" onClick={handleSkip}>
               Ver linhas
             </Button>

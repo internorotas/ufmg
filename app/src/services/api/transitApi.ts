@@ -64,7 +64,11 @@ interface ProtoLinha {
   horarios: string[];
   itinerarioParadasIds: string[];
   coordenadasTrajeto: Array<{ lat: number; lng: number }>;
-  trajetoDetalhado: Array<{ idParada: string; tempoDoAnteriorMinutos: number }>;
+  trajetoDetalhado: Array<{
+    idParada: string;
+    tempoDoAnteriorMinutos: number;
+    isTrechoExterno?: boolean;
+  }>;
 }
 
 interface ProtoDadosLinhas {
@@ -113,6 +117,7 @@ function decodeTransitProto(buffer: ArrayBuffer): {
             trajetoDetalhado: (l.trajetoDetalhado ?? []).map((t) => ({
               idParada: t.idParada,
               tempoDoAnteriorMinutos: t.tempoDoAnteriorMinutos,
+              isTrechoExterno: t.isTrechoExterno ?? false,
             })),
           }),
         ),
@@ -134,7 +139,10 @@ function decodeTransitProto(buffer: ArrayBuffer): {
 
 // Deduplicação: se duas queries dispararem ao mesmo tempo (linhas + paradas),
 // compartilham a mesma Promise em vez de fazer dois requests idênticos.
-let _pendingTransitData: Promise<{ linhas: CategoriaLinhas; paradas: Parada[] }> | null = null;
+const pendingTransitData = new Map<
+  string,
+  Promise<{ linhas: CategoriaLinhas; paradas: Parada[] }>
+>();
 
 let _currentTransitToken: string | null = null;
 
@@ -148,6 +156,7 @@ export function getCurrentTransitToken(): string | null {
 
 async function doFetchTransitDataBinary(
   transitToken?: string,
+  signal?: AbortSignal,
 ): Promise<{ linhas: CategoriaLinhas; paradas: Parada[] }> {
   const effectiveToken = transitToken ?? _currentTransitToken;
   const endpoint = resolveApiEndpoint('/v1/transit/data');
@@ -163,6 +172,7 @@ async function doFetchTransitDataBinary(
     cache: 'no-store',
     credentials: 'include',
     headers,
+    signal,
   });
 
   if (!response.ok) {
@@ -175,10 +185,16 @@ async function doFetchTransitDataBinary(
 
 export function fetchTransitDataBinary(
   transitToken?: string,
+  signal?: AbortSignal,
 ): Promise<{ linhas: CategoriaLinhas; paradas: Parada[] }> {
-  if (_pendingTransitData) return _pendingTransitData;
-  _pendingTransitData = doFetchTransitDataBinary(transitToken).finally(() => {
-    _pendingTransitData = null;
+  // A query owns its cancellation signal. Sharing it with another query would cancel both.
+  if (signal) return doFetchTransitDataBinary(transitToken, signal);
+  const key = JSON.stringify([getInMemoryAuthToken(), transitToken ?? _currentTransitToken]);
+  const existing = pendingTransitData.get(key);
+  if (existing) return existing;
+  const request = doFetchTransitDataBinary(transitToken).finally(() => {
+    pendingTransitData.delete(key);
   });
-  return _pendingTransitData;
+  pendingTransitData.set(key, request);
+  return request;
 }

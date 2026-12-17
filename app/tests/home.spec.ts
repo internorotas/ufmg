@@ -3,8 +3,7 @@
  *
  * Estratégia mobile vs desktop:
  * - Desktop: sidebar sempre aberta, cards e busca na home.
- * - Mobile: sidebar sem trigger DOM; usa /linhas como fallback
- *   (fluxo real do usuário mobile).
+ * - Mobile: o planejador abre a gaveta. A lista também é acessível por /linhas.
  */
 import { expect, test } from '@playwright/test';
 import {
@@ -23,6 +22,44 @@ test.beforeEach(async ({ page }) => {
 
 // ---------------------------------------------------------------------------
 // Mapa
+
+test('busca em tela estreita aceita termos sem acento e abre a parada pelo teclado', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(`${BASE}/`);
+  await waitForMap(page);
+  const search = page.getByRole('button', { name: 'Pesquisar paradas' });
+  await search.click();
+  await page.getByRole('searchbox', { name: 'Pesquisar paradas' }).fill('musica');
+  const stop = page.getByRole('button', { name: /Escola de Música/i }).first();
+  await expect(stop).toBeVisible();
+  expect(await stop.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await stop.press('Enter');
+  const close = page.getByRole('button', { name: 'Fechar card da parada' });
+  await expect(close).toBeFocused();
+  const expand = page.getByRole('button', { name: 'Expandir', exact: true });
+  await expect(expand).toHaveAttribute('aria-expanded', 'false');
+  await expand.click();
+  await expect(page.getByRole('button', { name: 'Recolher', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await page.keyboard.press('Escape');
+  await expect(close).toBeHidden();
+  await expect(search).toBeFocused();
+});
+
+test('planejador mobile abre direto e devolve o foco ao fechar', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(`${BASE}/`);
+  await waitForMap(page);
+  const trigger = page.getByRole('button', { name: 'Planejar rota e consultar linhas' });
+  await trigger.press('Enter');
+  await expect(page.getByRole('combobox', { name: 'Destino' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+});
 // ---------------------------------------------------------------------------
 
 test('mapa – contêiner MapLibre é montado', async ({ page }) => {

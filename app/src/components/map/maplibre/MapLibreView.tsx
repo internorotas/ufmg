@@ -1,6 +1,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   Box,
+  ChevronUp,
   Compass,
   CornerUpLeft,
   LoaderCircle,
@@ -24,9 +25,9 @@ import {
 } from 'react';
 import MapLibreMap, { type MapRef } from 'react-map-gl/maplibre';
 import { Tooltip } from '@/components/ui/Tooltip';
-import type { MapaRef } from '@/contexts/RotasSelectionContext';
+import { type MapaRef, useRotasSelectionState } from '@/contexts/RotasSelectionContext';
 import { useAuthContext } from '@/features/auth/context/AuthContext';
-import { useAllLiveGpsPositions } from '@/features/gps/hooks/useAllLiveGpsPositions';
+import { useAllLiveGpsPositionsState } from '@/features/gps/hooks/useAllLiveGpsPositions';
 import type { GpsTrackingState } from '@/features/gps/hooks/useGpsTrackingSession';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { CAMPUS_DISPLAY_NAME, COORDENADAS_CAMPUS } from '@/hooks/useLocalizacaoUsuario';
@@ -75,8 +76,10 @@ function toMaplibreTiles(leafletUrl: string): string[] {
 }
 
 export interface MapLibreViewProps {
+  active?: boolean;
   todasParadas: Parada[];
   linhasAtivas: Linha[];
+  todasLinhas: Linha[];
   linhaSelecionada: Linha | null;
   paradaSelecionada: Parada | null;
   localizacaoUsuario?: [number, number] | null;
@@ -95,8 +98,10 @@ export interface MapLibreViewProps {
 }
 
 export function MapLibreView({
+  active = true,
   todasParadas,
   linhasAtivas,
+  todasLinhas,
   linhaSelecionada,
   paradaSelecionada,
   localizacaoUsuario,
@@ -114,15 +119,28 @@ export function MapLibreView({
   const { isAuthenticated } = useAuthContext();
   const analytics = useAnalytics();
   const mapRef = useRef<MapRef>(null);
-  const [pitch, setPitch] = useState(0);
-  const [bearing, setBearing] = useState(0);
-  const [is3d, setIs3d] = useState(false);
+  const { mapViewportRef } = useRotasSelectionState();
+  const initialViewport = useRef(mapViewportRef.current);
+  const previousSelection = useRef({
+    parada: paradaSelecionada,
+    linha: linhaSelecionada,
+    restored: Boolean(initialViewport.current),
+  });
+  const previousLine = useRef({
+    linha: linhaSelecionada,
+    restored: Boolean(initialViewport.current),
+  });
+  const [pitch, setPitch] = useState(initialViewport.current?.pitch ?? 0);
+  const [bearing, setBearing] = useState(initialViewport.current?.bearing ?? 0);
+  const [is3d, setIs3d] = useState((initialViewport.current?.pitch ?? 0) > 0);
   const [tileProvider] = useState<TileProviderKey>(getStoredProvider);
+  const [stopExpanded, setStopExpanded] = useState(false);
   const [paradaAberta, setParadaAberta] = useState<Parada | null>(null);
   const [predioAberto, setPredioAberto] = useState<PredioInfo | null>(null);
 
   // Exclusão mútua: abrir parada fecha prédio e vice-versa
   const openParada = useCallback((parada: Parada | null) => {
+    setStopExpanded(false);
     setParadaAberta(parada);
     if (parada) setPredioAberto(null);
   }, []);
@@ -131,6 +149,21 @@ export function MapLibreView({
     setPredioAberto(predio);
     if (predio) setParadaAberta(null);
   }, []);
+
+  const sheetCloseRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!paradaAberta && !predioAberto) return;
+    const trigger = document.activeElement;
+    sheetCloseRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (
+        document.activeElement === document.body &&
+        trigger instanceof HTMLElement &&
+        trigger.isConnected
+      )
+        trigger.focus({ preventScroll: true });
+    };
+  }, [paradaAberta, predioAberto]);
 
   const handleMapClick = useCallback((e: { originalEvent: MouseEvent }) => {
     // Se um layer click (ex: prédio) já chamou preventDefault(), ignorar o click global.
@@ -168,6 +201,7 @@ export function MapLibreView({
     ref,
     () => ({
       centralizarParada: (parada: Parada) => {
+        openParada(parada);
         const [lat, lng] = parada.coordenadas;
         mapRef.current?.flyTo({ center: [lng, lat], zoom: 17, duration: 800 });
       },
@@ -176,7 +210,7 @@ export function MapLibreView({
         mapRef.current?.flyTo({ center: [lng, lat], zoom, duration: 1000 });
       },
     }),
-    [],
+    [openParada],
   );
 
   // Botão 3D: alterna pitch 0↔60. Ao voltar ao 2D, desativa bússola se estiver ativa.
@@ -244,23 +278,34 @@ export function MapLibreView({
 
   // Centraliza na parada selecionada
   useEffect(() => {
+    openParada(paradaSelecionada);
+    if (
+      previousSelection.current.restored &&
+      previousSelection.current.parada === paradaSelecionada
+    )
+      return;
+    previousSelection.current.restored = false;
+    previousSelection.current.parada = paradaSelecionada;
     if (!paradaSelecionada) return;
     const [lat, lng] = paradaSelecionada.coordenadas;
     mapRef.current?.flyTo({ center: [lng, lat], zoom: 17, duration: 800 });
-  }, [paradaSelecionada]);
+  }, [paradaSelecionada, openParada]);
 
   // Quando o mapa termina de carregar (ex: após navegação da aba Próximos),
   // centraliza na parada selecionada caso já esteja definida no contexto.
   const handleMapLoad = useCallback(() => {
     const parada = paradaSelecionadaRef.current;
-    if (!parada) return;
+    if (initialViewport.current || !parada) return;
     const [lat, lng] = parada.coordenadas;
     mapRef.current?.flyTo({ center: [lng, lat], zoom: 17, duration: 0 });
   }, []);
 
   // Ajusta bounds para linha selecionada
   useEffect(() => {
-    if (!linhaSelecionada?.coordenadasTrajeto?.length) return;
+    if (previousLine.current.restored && previousLine.current.linha === linhaSelecionada) return;
+    previousLine.current = { linha: linhaSelecionada, restored: false };
+    if (paradaSelecionada || !linhaSelecionada?.coordenadasTrajeto?.length) return;
+    openParada(null);
     const coords = linhaSelecionada.coordenadasTrajeto;
     const lngs = coords.map(([, lng]) => lng);
     const lats = coords.map(([lat]) => lat);
@@ -271,7 +316,7 @@ export function MapLibreView({
       ],
       { padding: 40, duration: 800 },
     );
-  }, [linhaSelecionada]);
+  }, [linhaSelecionada, paradaSelecionada, openParada]);
 
   // Rotaciona o mapa conforme o heading do dispositivo quando bússola está ativa
   useEffect(() => {
@@ -292,7 +337,8 @@ export function MapLibreView({
   // Linhas com GPS ao vivo (mapa colaborativo) nunca aparecem também como
   // estimativa teórica — cada linha some do MapLibreAllBusMarkers assim que
   // vira um marcador "AO VIVO" em MapLibreLiveGpsMarkers/MapLibreGpsLiveBusMarker.
-  const posicoesAoVivo = useAllLiveGpsPositions();
+  const liveGps = useAllLiveGpsPositionsState(active);
+  const posicoesAoVivo = liveGps.positions;
   const linhasComGpsAoVivo = useMemo(() => {
     const excluidas = new Set<string>();
     if (linhaGpsAtiva) excluidas.add(linhaGpsAtiva.idRota);
@@ -307,22 +353,34 @@ export function MapLibreView({
   );
 
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full overflow-clip [container-type:size]">
       <MapPitchHint visible={true} />
 
       <MapLibreMap
         ref={mapRef}
-        initialViewState={{
-          longitude: CAMPUS_LNG,
-          latitude: CAMPUS_LAT,
-          zoom: 15,
-          pitch: 0,
-          bearing: 0,
-        }}
+        initialViewState={
+          initialViewport.current ?? {
+            longitude: CAMPUS_LNG,
+            latitude: CAMPUS_LAT,
+            zoom: 15,
+            pitch: 0,
+            bearing: 0,
+          }
+        }
         style={{ width: '100%', height: '100%' }}
         mapStyle={mapStyle}
         pitchWithRotate
         touchPitch
+        onMoveEnd={(e) => {
+          const center = e.target.getCenter();
+          mapViewportRef.current = {
+            longitude: center.lng,
+            latitude: center.lat,
+            zoom: e.target.getZoom(),
+            pitch: e.target.getPitch(),
+            bearing: e.target.getBearing(),
+          };
+        }}
         onPitch={(e) => setPitch(e.target.getPitch())}
         onRotate={(e) => setBearing(e.target.getBearing())}
         onLoad={handleMapLoad}
@@ -345,22 +403,25 @@ export function MapLibreView({
         />
 
         <MapLibreAllBusMarkers
+          active={active}
           linhas={linhasAtivas}
           todasParadas={todasParadas}
           linhasExcluidas={linhasComGpsAoVivo}
         />
 
         <MapLibreLiveGpsMarkers
-          linhas={linhasAtivas}
+          linhas={todasLinhas}
+          liveGps={liveGps}
           linhaExcluidaId={linhaGpsAtivaTemPosicoes ? null : (linhaGpsAtiva?.idRota ?? null)}
         />
 
-        <MapLibreBhtransMarkers />
+        <MapLibreBhtransMarkers active={active} />
 
         {linhaGpsAtiva && !linhaGpsAtivaTemPosicoes && (
           <MapLibreGpsLiveBusMarker
             key={linhaGpsAtiva.idRota}
             linha={linhaGpsAtiva}
+            liveGps={liveGps}
             todasParadas={todasParadas}
           />
         )}
@@ -380,7 +441,7 @@ export function MapLibreView({
           aria-label="Aumentar zoom"
           title="Aumentar zoom"
           className={cn(
-            'pointer-events-auto flex h-10 w-10 cursor-pointer items-center justify-center bg-card text-text-primary hover:bg-card-hover',
+            'pointer-events-auto flex size-11 cursor-pointer items-center justify-center bg-card text-text-primary hover:bg-card-hover',
             'rounded-t-sm border border-b-0 border-card-border shadow-sm transition-colors duration-150',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary',
           )}
@@ -393,7 +454,7 @@ export function MapLibreView({
           aria-label="Diminuir zoom"
           title="Diminuir zoom"
           className={cn(
-            'pointer-events-auto flex h-10 w-10 cursor-pointer items-center justify-center bg-card text-text-primary hover:bg-card-hover',
+            'pointer-events-auto flex size-11 cursor-pointer items-center justify-center bg-card text-text-primary hover:bg-card-hover',
             'rounded-b-sm border border-card-border shadow-sm transition-colors duration-150',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary',
           )}
@@ -408,7 +469,7 @@ export function MapLibreView({
           aria-label={is3d ? 'Voltar à visão 2D' : 'Ativar visão 3D'}
           title={is3d ? 'Visão 2D' : 'Visão 3D'}
           className={cn(
-            'pointer-events-auto flex h-10 w-10 cursor-pointer items-center justify-center surface-card transition duration-200',
+            'pointer-events-auto flex size-11 cursor-pointer items-center justify-center surface-card transition duration-200',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2',
             is3d || compassEnabled
               ? 'border-brand-primary bg-brand-primary/10 text-brand-primary dark:border-brand-accent dark:bg-brand-accent/10 dark:text-brand-accent'
@@ -423,7 +484,7 @@ export function MapLibreView({
       {paradaAberta && (
         // biome-ignore lint/a11y/noStaticElementInteractions: clicar na área transparente ao redor do card fecha-o
         <div
-          className="pointer-events-auto absolute inset-x-0 bottom-0 z-(--z-sheet) flex justify-center"
+          className="pointer-events-auto absolute inset-x-0 bottom-0 max-h-[75%] overflow-y-auto z-(--z-sheet) flex justify-center"
           role="presentation"
           onClick={() => openParada(null)}
           onKeyDown={(e) => e.key === 'Escape' && openParada(null)}
@@ -431,12 +492,13 @@ export function MapLibreView({
           {/* biome-ignore lint/a11y/noStaticElementInteractions: bloqueia propagação para o wrapper externo que fecha o card */}
           <div
             className="w-full max-w-sm flex flex-col rounded-t-2xl bg-card shadow-[0_-4px_24px_rgba(0,0,0,0.18)] ring-1 ring-card-border"
-            style={{ maxHeight: 'min(78vh, 560px)' }}
+            style={{ maxHeight: stopExpanded ? '75cqh' : '48cqh' }}
             onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (e.key !== 'Escape') e.stopPropagation();
+            }}
           >
-            {/* Header: handle centralizado + share + botão fechar */}
-            <div className="relative flex items-center justify-center border-b border-card-border px-4 py-2.5">
+            <div className="relative flex min-h-11 shrink-0 items-center justify-center border-b border-card-border px-4">
               <button
                 type="button"
                 onClick={() => {
@@ -454,21 +516,39 @@ export function MapLibreView({
                   }
                 }}
                 aria-label={`Compartilhar parada ${paradaAberta.nome}`}
-                className="absolute left-2 flex size-8 items-center justify-center rounded-full text-text-secondary hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                className="absolute left-2 flex size-11 items-center justify-center rounded-full text-text-secondary hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
               >
                 <Share2 size={15} aria-hidden="true" />
               </button>
-              <div className="h-1 w-10 rounded-full bg-card-border" aria-hidden="true" />
+              <button
+                type="button"
+                aria-expanded={stopExpanded}
+                aria-controls="stop-info"
+                onClick={() => setStopExpanded((value) => !value)}
+                className="flex min-h-11 items-center gap-1 rounded px-2 text-xs font-medium text-text-secondary hover:bg-card-hover"
+              >
+                <ChevronUp
+                  size={16}
+                  aria-hidden="true"
+                  className={stopExpanded ? 'rotate-180' : ''}
+                />
+                {stopExpanded ? 'Recolher' : 'Expandir'}
+              </button>
               <button
                 type="button"
                 onClick={() => openParada(null)}
+                ref={sheetCloseRef}
                 aria-label="Fechar card da parada"
-                className="absolute right-2 flex size-8 items-center justify-center rounded-full text-text-secondary hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                className="absolute right-2 flex size-11 items-center justify-center rounded-full text-text-secondary hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
               >
                 <X size={16} aria-hidden="true" />
               </button>
             </div>
-            <div className="overflow-y-auto">
+            <div
+              id="stop-info"
+              key={paradaAberta.idParada}
+              className="min-h-0 overflow-y-auto overscroll-contain"
+            >
               <ConteudoPopupParada parada={paradaAberta} onClose={() => openParada(null)} />
             </div>
           </div>
@@ -479,7 +559,7 @@ export function MapLibreView({
       {predioAberto && (
         // biome-ignore lint/a11y/noStaticElementInteractions: clicar na área transparente ao redor do card fecha-o
         <div
-          className="pointer-events-auto absolute inset-x-0 bottom-0 z-(--z-sheet) flex justify-center"
+          className="pointer-events-auto absolute inset-x-0 bottom-0 max-h-[75%] overflow-y-auto z-(--z-sheet) flex justify-center"
           role="presentation"
           onClick={() => openPredio(null)}
           onKeyDown={(e) => e.key === 'Escape' && openPredio(null)}
@@ -487,17 +567,20 @@ export function MapLibreView({
           {/* biome-ignore lint/a11y/noStaticElementInteractions: bloqueia propagação para o wrapper externo que fecha o card */}
           <div
             className="w-full max-w-sm flex flex-col rounded-t-2xl bg-card shadow-[0_-4px_24px_rgba(0,0,0,0.18)] ring-1 ring-card-border"
-            style={{ maxHeight: 'min(72vh, 500px)' }}
+            style={{ maxHeight: 'min(75cqh, 500px)' }}
             onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (e.key !== 'Escape') e.stopPropagation();
+            }}
           >
-            <div className="relative flex items-center justify-center border-b border-card-border px-4 py-2.5">
+            <div className="relative flex min-h-11 shrink-0 items-center justify-center border-b border-card-border px-4">
               <div className="h-1 w-10 rounded-full bg-card-border" aria-hidden="true" />
               <button
                 type="button"
                 onClick={() => openPredio(null)}
+                ref={sheetCloseRef}
                 aria-label="Fechar card do prédio"
-                className="absolute right-2 flex size-8 items-center justify-center rounded-full text-text-secondary hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                className="absolute right-2 flex size-11 items-center justify-center rounded-full text-text-secondary hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
               >
                 <X size={16} aria-hidden="true" />
               </button>
@@ -510,7 +593,7 @@ export function MapLibreView({
       )}
 
       {/* FABs — fora do <Map> mas dentro do container relativo */}
-      <div className="pointer-events-none fixed bottom-24 right-4 z-(--z-map-controls) flex flex-col items-end gap-2 mb-[env(safe-area-inset-bottom)] md:bottom-6 md:mb-0">
+      <div className="pointer-events-none absolute bottom-8 right-2 z-(--z-map-controls) flex flex-col items-end gap-1 map-actions rounded-lg shadow-(--elevation-2) [&>*]:shrink-0">
         {onOpenSearch ? (
           <button
             type="button"
@@ -518,7 +601,7 @@ export function MapLibreView({
             aria-label="Pesquisar paradas"
             title="Pesquisar paradas"
             className={cn(
-              'pointer-events-auto flex h-12 w-12 cursor-pointer items-center justify-center surface-card transition duration-200',
+              'pointer-events-auto flex size-11 cursor-pointer items-center justify-center surface-card transition duration-200',
               'bg-card text-text-primary hover:bg-card-hover',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
             )}
@@ -550,7 +633,7 @@ export function MapLibreView({
                   : `Iniciar ${rastreioColaborativo.label}`
               }
               className={cn(
-                'pointer-events-auto flex h-12 w-12 cursor-pointer items-center justify-center surface-card transition duration-200',
+                'pointer-events-auto flex size-11 cursor-pointer items-center justify-center surface-card transition duration-200',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2',
                 rastreioAtivo
                   ? 'border-success-border bg-success-solid text-white'
@@ -572,7 +655,7 @@ export function MapLibreView({
           aria-label={`Centralizar mapa em ${CAMPUS_DISPLAY_NAME}`}
           title={`Centralizar mapa em ${CAMPUS_DISPLAY_NAME}`}
           className={cn(
-            'pointer-events-auto flex h-12 w-12 cursor-pointer items-center justify-center surface-card transition duration-200',
+            'pointer-events-auto flex size-11 cursor-pointer items-center justify-center surface-card transition duration-200',
             'bg-card text-text-primary hover:bg-card-hover',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2',
           )}
@@ -592,7 +675,7 @@ export function MapLibreView({
           }
           title={compassEnabled ? 'Desativar bússola' : 'Ativar bússola (3D)'}
           className={cn(
-            'pointer-events-auto flex h-12 w-12 cursor-pointer items-center justify-center surface-card transition duration-200',
+            'pointer-events-auto flex size-11 cursor-pointer items-center justify-center surface-card transition duration-200',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2',
             compassEnabled
               ? 'border-brand-primary bg-brand-primary text-white'
@@ -621,7 +704,7 @@ export function MapLibreView({
                 : 'Ativar localização'
           }
           className={cn(
-            'pointer-events-auto flex h-12 w-12 cursor-pointer items-center justify-center surface-card transition duration-200',
+            'pointer-events-auto flex size-11 cursor-pointer items-center justify-center surface-card transition duration-200',
             'bg-brand-primary text-white hover:bg-brand-primary/90',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2',
             'disabled:cursor-not-allowed disabled:opacity-70',

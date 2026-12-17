@@ -20,7 +20,7 @@ export const cardVariants = tv({
   ],
   variants: {
     variant: {
-      default: 'border border-(--card-border) shadow-(--elevation-1)',
+      default: 'border border-(--card-border)',
       elevated: [
         'border border-(--card-border) shadow-(--elevation-3)',
         'hover:shadow-(--elevation-4)',

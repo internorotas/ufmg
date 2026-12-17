@@ -44,7 +44,8 @@ export const DataSourceBadge = memo(function DataSourceBadge({
       return {
         icon: Users,
         label: 'Colaborativo',
-        sublabel: timeAgo ? `Atualizado há ${timeAgo}` : null,
+        sublabel:
+          timeAgo === 'agora' ? 'Atualizado agora' : timeAgo ? `Atualizado há ${timeAgo}` : null,
         tone: 'success' as const,
       };
     }
@@ -75,7 +76,7 @@ export const DataSourceBadge = memo(function DataSourceBadge({
   }, [previsao]);
 
   const toneStyles = {
-    neutral: 'bg-neutral-bg text-neutral-text border-neutral-border',
+    neutral: 'text-text-secondary',
     success: 'bg-success-bg text-success-text border-success-border',
     info: 'bg-info-bg text-info-text border-info-border',
   } as const;
@@ -84,11 +85,11 @@ export const DataSourceBadge = memo(function DataSourceBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-micro font-medium leading-tight ${toneStyles[badge.tone]} ${className ?? ''}`}
+      className={`inline-flex items-center gap-1 rounded py-0.5 text-xs font-medium leading-tight ${toneStyles[badge.tone]} ${className ?? ''}`}
     >
       <Icon className="size-3 shrink-0" aria-hidden="true" />
       <span>{badge.label}</span>
-      {badge.sublabel ? <span className="opacity-70">· {badge.sublabel}</span> : null}
+      {badge.sublabel ? <span className="font-normal">· {badge.sublabel}</span> : null}
     </span>
   );
 });

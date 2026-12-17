@@ -56,13 +56,12 @@ export const stopIconContainerVariants = tv({
 const SCHEDULE_COLLAPSE_THRESHOLD = 10;
 
 export const scheduleCardVariants = tv({
-  base: 'rounded border bg-card p-3 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+  base: 'min-h-11 rounded border bg-card px-1 py-2 text-center tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
   variants: {
     status: {
       upcoming:
         'border-2 hover:scale-105 active:scale-95 cursor-pointer focus-visible:ring-brand-primary',
-      passed:
-        'border border-card-border bg-card opacity-50 cursor-default focus-visible:ring-card-border',
+      passed: 'border border-card-border bg-card hover:bg-card-hover focus-visible:ring-focus',
     },
   },
   defaultVariants: {
@@ -506,9 +505,11 @@ export function LinhaDetalhesModal({
         <Bus size={24} className="drop-shadow-sm" style={{ color: linha.corHex }} />
       </div>
       <div className="min-w-0 flex-1">
-        <h2 className="truncate text-lg font-bold leading-tight text-text-primary">{linha.nome}</h2>
+        <h2 className="break-words text-lg font-bold leading-tight text-text-primary">
+          {linha.nome}
+        </h2>
         {linha.sublinha && (
-          <p className="mt-0.5 truncate text-xs text-text-secondary">{linha.sublinha}</p>
+          <p className="mt-0.5 break-words text-xs text-text-secondary">{linha.sublinha}</p>
         )}
       </div>
     </div>
@@ -518,7 +519,7 @@ export function LinhaDetalhesModal({
     <Tabs value={tabAtiva} onValueChange={(value) => handleTabChange(value as TabType)}>
       <TabsList
         variant="underline"
-        className="mb-6"
+        className="mb-3"
         aria-label={t('title.description', { titleLabel })}
       >
         <TabsTrigger
@@ -585,7 +586,7 @@ export function LinhaDetalhesModal({
         </div>
       </TabsContent>
 
-      <TabsContent value="horarios" data-slot="schedules-tab" className="space-y-6">
+      <TabsContent value="horarios" data-slot="schedules-tab" className="space-y-4">
         {!isLineRunningToday && (
           <div data-slot="not-running-notice" className="surface-card-sm bg-warning-bg p-4">
             <div className="flex items-center gap-3">
@@ -603,19 +604,14 @@ export function LinhaDetalhesModal({
             className="surface-card p-4"
             style={{ borderColor: hexToRgba(linha.corHex, 0.32) }}
           >
-            <p className="text-xs font-semibold tracking-wide text-text-secondary uppercase">
+            <p className="text-sm font-medium text-text-secondary">
               {t('schedules.nextHighlight')}
             </p>
-            <div className="mt-2 flex items-end justify-between gap-3">
-              <span className="font-bold text-[clamp(2.25rem,8vw,3rem)] leading-none tabular-nums text-text-primary">
+            <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
+              <span className="font-semibold text-3xl leading-none tabular-nums text-text-primary">
                 {proximoHorario.horario}
               </span>
-              <span
-                className="rounded px-2.5 py-1 text-xs font-semibold text-text-primary"
-                style={{ backgroundColor: hexToRgba(linha.corHex, 0.12) }}
-              >
-                {t('schedules.nextBadge')}
-              </span>
+              <span className="text-xs text-text-secondary">Horário programado</span>
             </div>
           </section>
         )}
@@ -626,14 +622,14 @@ export function LinhaDetalhesModal({
               <Clock size={18} aria-hidden="true" style={{ color: linha.corHex }} />
               {t('schedules.nextListTitle')}
             </h3>
-            <ul className="space-y-2">
+            <ul className="divide-y divide-card-border">
               {horariosSeguintes.map(({ horario, id }) => (
                 <li key={`seguinte-${id}`}>
                   <button
                     type="button"
                     aria-label={t('a11y.nextTime', { horario })}
                     onClick={() => handleHorarioClick(horario)}
-                    className="flex min-h-11 w-full items-center justify-between rounded border border-card-border px-3 py-2 text-left transition-colors hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                    className="flex min-h-11 w-full items-center justify-between px-2 py-2 text-left transition-colors hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                   >
                     <span className="text-sm text-text-secondary">{t('schedules.departure')}</span>
                     <span className="text-base font-semibold tabular-nums text-text-primary">
@@ -658,7 +654,7 @@ export function LinhaDetalhesModal({
               <Clock size={20} />
               {t('schedules.pastTitle', { count: passados.length })}
             </h3>
-            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-2">
               {(mostrarTodosHorarios
                 ? passados
                 : passados.slice(0, SCHEDULE_COLLAPSE_THRESHOLD)
@@ -694,7 +690,7 @@ export function LinhaDetalhesModal({
               <Clock size={20} />
               {t('schedules.allTitle', { count: todos.length })}
             </h3>
-            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-2">
               {(mostrarTodosHorarios ? todos : todos.slice(0, SCHEDULE_COLLAPSE_THRESHOLD)).map(
                 ({ horario, id }) => (
                   <div key={`horario-${id}`} className={scheduleCardVariants({ status: 'passed' })}>
@@ -732,7 +728,7 @@ export function LinhaDetalhesModal({
           <button
             type="button"
             onClick={onClose}
-            className="ml-2 shrink-0 rounded-lg p-1.5 text-text-secondary transition-colors hover:bg-card-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+            className="ml-2 flex size-11 shrink-0 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-card-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
             aria-label="Fechar detalhes da linha"
           >
             <X size={18} aria-hidden="true" />

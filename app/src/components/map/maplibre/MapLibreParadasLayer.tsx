@@ -48,7 +48,7 @@ export function MapLibreParadasLayer({
     <>
       {paradas.map((p) => {
         const destacada = p.idParada === paradaDestacadaId;
-        const size = destacada ? 28 : 20;
+        const size = destacada ? 30 : 24;
         // marker.svg é 880×1255 — mantém proporção
         const height = Math.round((size / 880) * 1255);
 
@@ -79,7 +79,9 @@ export function MapLibreParadasLayer({
               aria-hidden="true"
               style={{
                 cursor: 'pointer',
-                filter: destacada ? 'drop-shadow(0 0 6px rgba(245,158,11,0.8))' : undefined,
+                filter: destacada
+                  ? 'drop-shadow(0 0 3px white) drop-shadow(0 0 5px #142345)'
+                  : undefined,
               }}
             />
           </Marker>
@@ -206,12 +208,12 @@ export function ConteudoPopupParada({ parada, onClose }: ConteudoPopupParadaProp
     <section
       data-slot="container"
       aria-labelledby={headingId}
-      className="flex w-full flex-col gap-3 p-3 pt-4 text-text-primary"
+      className="flex w-full flex-col gap-2 p-3 text-text-primary"
     >
       <header data-slot="header" className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-accent text-white shadow-sm"
+          className="flex size-7 shrink-0 items-center justify-center text-brand-primary dark:text-brand-accent"
         >
           <MapPin size={20} />
         </span>
@@ -235,7 +237,7 @@ export function ConteudoPopupParada({ parada, onClose }: ConteudoPopupParadaProp
               : `Adicionar ${parada.nome} aos favoritos`
           }
           aria-pressed={isFavorita(parada.idParada)}
-          className="flex size-8 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
         >
           <Heart
             size={16}
@@ -255,9 +257,9 @@ export function ConteudoPopupParada({ parada, onClose }: ConteudoPopupParadaProp
         <section
           data-slot="lines-section"
           aria-labelledby={linhasLabelId}
-          className="border-t border-card-border pt-3"
+          className="border-t border-card-border pt-2"
         >
-          <div className="mb-2 flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <span
               aria-hidden="true"
               className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-primary text-white shadow-sm"
@@ -269,10 +271,7 @@ export function ConteudoPopupParada({ parada, onClose }: ConteudoPopupParadaProp
             </p>
           </div>
 
-          <ul
-            className="max-h-44 space-y-1.5 overflow-y-auto"
-            aria-label="Linhas com previsão de chegada"
-          >
+          <ul className="divide-y divide-card-border" aria-label="Linhas com previsão de chegada">
             {linhasDisponiveis.map(
               ({ nomeLinha, linha, minutosFaltantes, horarioChegada, minutosUltimoPassou }) => {
                 const nomeExibicao = getNomeExibicao(linha, nomeLinha);
@@ -281,14 +280,11 @@ export function ConteudoPopupParada({ parada, onClose }: ConteudoPopupParadaProp
                 const showBell = Boolean(linha) && suportado && minutosFaltantes !== null;
 
                 return (
-                  <li
-                    key={nomeLinha}
-                    className="rounded-(--shape-xs) border border-card-border bg-card p-2"
-                  >
+                  <li key={nomeLinha} className="py-2">
                     <div className="flex items-center justify-between gap-2">
                       <button
                         type="button"
-                        className="flex min-h-9 flex-1 items-center gap-1.5 truncate rounded px-1 py-0.5 text-left text-xs font-semibold leading-tight text-text-primary transition-colors hover:text-brand-primary dark:hover:text-brand-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary disabled:cursor-not-allowed disabled:opacity-60"
+                        className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs font-semibold leading-tight text-text-primary transition-colors hover:text-brand-primary dark:hover:text-brand-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary disabled:cursor-not-allowed disabled:opacity-60"
                         title={nomeExibicao}
                         disabled={!linha}
                         aria-label={
@@ -304,6 +300,7 @@ export function ConteudoPopupParada({ parada, onClose }: ConteudoPopupParadaProp
                             label: `${parada.nome} -> ${linha.nome}`,
                           });
                           selecionarLinha(linha);
+                          onClose();
                         }}
                       >
                         {linha && (
@@ -313,7 +310,7 @@ export function ConteudoPopupParada({ parada, onClose }: ConteudoPopupParadaProp
                             aria-hidden="true"
                           />
                         )}
-                        <span className="truncate">{nomeExibicao}</span>
+                        <span className="break-words">{nomeExibicao}</span>
                       </button>
 
                       {showBell && linha && minutosFaltantes !== null ? (
@@ -323,7 +320,7 @@ export function ConteudoPopupParada({ parada, onClose }: ConteudoPopupParadaProp
                             toggleNotificacao(linha, parada, minutosFaltantes, horarioChegada)
                           }
                           className={cn(
-                            'flex size-8 shrink-0 items-center justify-center rounded-full transition-colors',
+                            'flex size-11 shrink-0 items-center justify-center rounded-full transition-colors',
                             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary active:scale-95',
                             isAlarmAtivo
                               ? 'bg-brand-accent/20 text-brand-accent hover:bg-brand-accent/30'
@@ -345,7 +342,7 @@ export function ConteudoPopupParada({ parada, onClose }: ConteudoPopupParadaProp
                       ) : null}
                     </div>
 
-                    <div className="mt-1.5 flex items-center justify-between gap-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
                       {linha ? (
                         <PrevisaoBadge linha={linha} idParada={parada.idParada} compacto />
                       ) : (
@@ -374,11 +371,11 @@ export function ConteudoPopupParada({ parada, onClose }: ConteudoPopupParadaProp
       ) : null}
 
       {parada.bhtransLinhas && parada.bhtransLinhas.length > 0 ? (
-        <section data-slot="bhtrans-lines" className="border-t border-card-border pt-3">
-          <div className="mb-2 flex items-center gap-2">
+        <section data-slot="bhtrans-lines" className="border-t border-card-border pt-2">
+          <div className="flex items-center gap-2">
             <span
               aria-hidden="true"
-              className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-accent text-white shadow-sm"
+              className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-accent text-brand-dark"
             >
               <Bus size={14} />
             </span>
@@ -397,7 +394,7 @@ export function ConteudoPopupParada({ parada, onClose }: ConteudoPopupParadaProp
       ) : null}
 
       {parada.descricao && parada.descricao !== parada.nome ? (
-        <section data-slot="description" className="border-t border-card-border pt-3">
+        <section data-slot="description" className="border-t border-card-border pt-2">
           <p className="text-xs italic text-text-secondary">{parada.descricao}</p>
         </section>
       ) : null}
@@ -425,7 +422,7 @@ function MapLibrePlannerStopActions({ parada, onClose }: { parada: Parada; onClo
   };
 
   return (
-    <fieldset data-slot="planner-actions" className="flex gap-2 border-t border-card-border pt-3">
+    <fieldset data-slot="planner-actions" className="flex gap-2 border-t border-card-border pt-2">
       <legend className="sr-only">Usar esta parada no planejador</legend>
       <button
         type="button"
