@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import {
   createContext,
   type ReactNode,
@@ -8,18 +9,18 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useAuthStore } from '@/features/auth/store/authStore';
 import { useTransitSession } from '@/features/transit-data/hooks/useTransitSession';
-import { useLinhasQuery } from '@/features/transit-data/queries/useLinhasQuery';
-import { useParadasQuery } from '@/features/transit-data/queries/useParadasQuery';
-import { useMounted } from '@/hooks/useMounted';
 import { fetchTransitDataBinary, setCurrentTransitToken } from '@/services/api/transitApi';
 import {
   type IRotasService,
   loadRotasFallbackData,
   type RotasDataSource,
+  type RotasLoadResult,
   RotasService,
   RotasServiceImpl,
 } from '@/services/RotasService';
+import { tenantSlug } from '@/tenants/tenantConfig';
 import type { CategoriaLinhas, Parada } from '@/types/data.types';
 
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
@@ -65,126 +66,65 @@ interface RotasDataProviderProps {
 const RotasDataContext = createContext<RotasDataContextData | undefined>(undefined);
 
 export function RotasDataProvider({ children }: RotasDataProviderProps) {
-  const [isLoadingData, setIsLoadingData] = useState(true);
-  const [dataError, setDataError] = useState<string | null>(null);
-  const [rotasService, setRotasService] = useState<IRotasService>(RotasService);
-  const [dataSource, setDataSource] = useState<RotasDataSource>('source-fallback');
-  const [dataVersion, setDataVersion] = useState('unknown');
-  const [dataUpdatedAt, setDataUpdatedAt] = useState('');
-
-  const fallbackAttemptedRef = useRef(false);
-  const binaryLoadedRef = useRef(false);
+  const [fallback, setFallback] = useState<RotasLoadResult | null>(null);
+  const [fallbackError, setFallbackError] = useState(false);
   const turnstileWidgetRef = useRef<string | null>(null);
   const turnstileContainerRef = useRef<HTMLDivElement>(null);
-  const isMounted = useMounted();
-
   const transitSession = useTransitSession();
+  const userId = useAuthStore((state) => state.user?.id ?? null);
+  const token = transitSession.transitToken;
 
-  // Rota binária: quando transit token disponível, busca dados em Protobuf
+  const transitQuery = useQuery({
+    queryKey: ['transit', 'data', tenantSlug, userId],
+    queryFn: () => {
+      if (!token) throw new Error('Sessão de trânsito indisponível');
+      return fetchTransitDataBinary(token);
+    },
+    enabled: Boolean(token),
+    staleTime: 60_000,
+    gcTime: 10 * 60_000,
+    retry: 1,
+    refetchOnWindowFocus: true,
+  });
+
   useEffect(() => {
-    if (!transitSession.transitToken || binaryLoadedRef.current) return;
-
-    const token = transitSession.transitToken;
-    binaryLoadedRef.current = true;
-
-    const loadBinary = async () => {
-      try {
-        const { linhas, paradas } = await fetchTransitDataBinary(token);
-        if (!isMounted()) return;
-        setRotasService(RotasServiceImpl.fromData(linhas, { paradas }));
-        setDataSource('api');
-        setDataVersion('v1');
-        setDataUpdatedAt(new Date().toISOString());
-        setDataError(null);
-        setIsLoadingData(false);
-        fallbackAttemptedRef.current = false;
-      } catch (err) {
-        binaryLoadedRef.current = false;
-        // Token rejeitado pelo servidor (expirado/inválido) — limpa e força re-verificação Turnstile
-        if (err instanceof Error && err.message.includes('401')) {
-          setCurrentTransitToken(null);
-          transitSession.onTurnstileError();
-        }
-      }
+    let active = true;
+    void loadRotasFallbackData().then(
+      (result) => {
+        if (active) setFallback(result);
+      },
+      () => {
+        if (active) setFallbackError(true);
+      },
+    );
+    return () => {
+      active = false;
     };
-
-    void loadBinary();
-  }, [transitSession.transitToken, isMounted, transitSession.onTurnstileError]);
-
-  // Reset binary flag quando token expira (transitToken volta a null)
-  useEffect(() => {
-    if (!transitSession.transitToken) {
-      binaryLoadedRef.current = false;
-    }
-  }, [transitSession.transitToken]);
-
-  // Queries JSON sempre habilitadas — /v1/linhas e /v1/paradas são públicos e têm
-  // fallback para dados locais. O binary path (fetchTransitDataBinary) complementa
-  // quando o transit token estiver disponível via Turnstile.
-  const linhasQuery = useLinhasQuery(true);
-  const paradasQuery = useParadasQuery(true);
-
-  const hasApiData = Boolean(linhasQuery.data && paradasQuery.data);
-  const hasApiError = linhasQuery.isError || paradasQuery.isError;
-  const isApiLoading = linhasQuery.isLoading || paradasQuery.isLoading;
+  }, []);
 
   useEffect(() => {
-    if (!linhasQuery.data || !paradasQuery.data) {
-      return;
+    if (transitQuery.error?.message.includes('401')) {
+      setCurrentTransitToken(null);
+      transitSession.onTurnstileError();
     }
-    // Não sobrescreve se o binary path já carregou dados mais completos
-    if (binaryLoadedRef.current) {
-      return;
-    }
+  }, [transitQuery.error, transitSession.onTurnstileError]);
 
-    setRotasService(RotasServiceImpl.fromData(linhasQuery.data, paradasQuery.data));
-    setDataSource('api');
-    setDataVersion('v1');
-    setDataUpdatedAt(new Date().toISOString());
-    setDataError(null);
-    setIsLoadingData(false);
-    fallbackAttemptedRef.current = false;
-  }, [linhasQuery.data, paradasQuery.data]);
-
-  useEffect(() => {
-    if (hasApiData) {
-      return;
-    }
-
-    if (isApiLoading) {
-      setIsLoadingData(true);
-      return;
-    }
-
-    if (!hasApiError || fallbackAttemptedRef.current) {
-      return;
-    }
-
-    fallbackAttemptedRef.current = true;
-
-    const loadFallback = async () => {
-      setIsLoadingData(true);
-      setDataError(null);
-
-      try {
-        const loadedData = await loadRotasFallbackData();
-        if (!isMounted()) return;
-
-        setRotasService(loadedData.service);
-        setDataSource(loadedData.source);
-        setDataVersion(loadedData.dataVersion);
-        setDataUpdatedAt(loadedData.updatedAt);
-      } catch {
-        if (!isMounted()) return;
-
-        setDataError('Não foi possível carregar os dados de linhas e paradas.');
-      } finally {
-        if (isMounted()) setIsLoadingData(false);
-      }
-    };
-
-    void loadFallback();
-  }, [hasApiData, hasApiError, isApiLoading, isMounted]);
+  const apiService = useMemo(
+    () =>
+      transitQuery.data
+        ? RotasServiceImpl.fromData(transitQuery.data.linhas, {
+            paradas: transitQuery.data.paradas,
+          })
+        : null,
+    [transitQuery.data],
+  );
+  const rotasService = apiService ?? fallback?.service ?? RotasService;
+  const dataSource: RotasDataSource = apiService ? 'api' : 'source-fallback';
+  const dataVersion = apiService ? 'v1' : (fallback?.dataVersion ?? 'unknown');
+  const dataUpdatedAt = apiService ? new Date(transitQuery.dataUpdatedAt).toISOString() : '';
+  const isLoadingData = !apiService && !fallback && !fallbackError;
+  const dataError =
+    fallbackError && !apiService ? 'Não foi possível carregar os dados de linhas e paradas.' : null;
 
   const handleTurnstileSuccess = useCallback(
     (token: string) => {

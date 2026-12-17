@@ -23,7 +23,9 @@ export function OfflineBanner({ isOffline, updatedAt }: OfflineBannerProps) {
     >
       <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="text-sm font-medium">
-        Dados offline, mostrando versão em cache{horario ? ` de ${horario}` : ''}
+        {horario
+          ? `Dados em cache de ${horario}. Os horários podem estar desatualizados.`
+          : 'Dados de referência locais. Os horários podem estar desatualizados.'}
       </span>
     </div>
   );
