@@ -155,14 +155,12 @@ export function RotasDataProvider({ children }: RotasDataProviderProps) {
         'expired-callback': transitSession.onTurnstileError,
       });
     };
+    const script = document.querySelector('script[src*="challenges.cloudflare.com/turnstile/"]');
+    script?.addEventListener('load', renderWidget);
     renderWidget();
-    const timer = window.setInterval(() => {
-      renderWidget();
-      if (turnstileWidgetRef.current) window.clearInterval(timer);
-    }, 250);
 
     return () => {
-      window.clearInterval(timer);
+      script?.removeEventListener('load', renderWidget);
       const tw = (window as unknown as TurnstileWindow).turnstile;
       if (turnstileWidgetRef.current && tw) {
         tw.remove(turnstileWidgetRef.current);

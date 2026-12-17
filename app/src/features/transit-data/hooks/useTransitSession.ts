@@ -8,7 +8,6 @@ const REFRESH_BEFORE_EXPIRY_MS = 20_000;
 
 interface TransitSessionState {
   transitToken: string | null;
-  turnstileReady: boolean;
   disabled: boolean;
   challengeVersion: number;
 }
@@ -37,7 +36,7 @@ async function exchangeForTransitToken(turnstileToken: string): Promise<string |
 export function useTransitSession(): TransitSession {
   const [state, setState] = useState<TransitSessionState>({
     transitToken: null,
-    turnstileReady: false,
+
     disabled: !TURNSTILE_SITE_KEY,
     challengeVersion: 0,
   });
@@ -51,7 +50,7 @@ export function useTransitSession(): TransitSession {
       setCurrentTransitToken(null);
       setState((prev) => ({
         ...prev,
-        turnstileReady: false,
+
         transitToken: null,
         challengeVersion: prev.challengeVersion + 1,
       }));
@@ -65,11 +64,11 @@ export function useTransitSession(): TransitSession {
       if (version !== exchangeVersionRef.current) return;
       if (!token) {
         setCurrentTransitToken(null);
-        setState((prev) => ({ ...prev, turnstileReady: false, transitToken: null }));
+        setState((prev) => ({ ...prev, transitToken: null }));
         scheduleRefresh(10_000);
         return;
       }
-      setState((prev) => ({ ...prev, transitToken: token, turnstileReady: true, disabled: false }));
+      setState((prev) => ({ ...prev, transitToken: token, disabled: false }));
       setCurrentTransitToken(token);
       scheduleRefresh(TTL_MS - REFRESH_BEFORE_EXPIRY_MS);
     },
@@ -82,7 +81,7 @@ export function useTransitSession(): TransitSession {
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     setState((prev) => ({
       ...prev,
-      turnstileReady: false,
+
       transitToken: null,
       challengeVersion: prev.challengeVersion + Number(Boolean(prev.transitToken)),
     }));
@@ -91,6 +90,7 @@ export function useTransitSession(): TransitSession {
   useEffect(() => {
     return () => {
       exchangeVersionRef.current++;
+      setCurrentTransitToken(null);
       if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     };
   }, []);
