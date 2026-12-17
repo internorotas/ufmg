@@ -3,7 +3,7 @@ import maplibregl from 'maplibre-gl';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Popup, useMap } from 'react-map-gl/maplibre';
 import type { LiveGpsBatchItem } from '@/features/gps/api/gpsClient';
-import { useAllLiveGpsPositionsState } from '@/features/gps/hooks/useAllLiveGpsPositions';
+import type { AllLiveGpsPositionsState } from '@/features/gps/hooks/useAllLiveGpsPositions';
 import { useBusPosition } from '@/features/gps/hooks/useBusPosition';
 import { numLinha } from '@/features/gps/lib/markerUtils';
 import { calcularPosicaoTeorica } from '@/lib/busPosition';
@@ -21,6 +21,7 @@ function ensureGpsPulseStyle(pulseColor: string, pulseColor0: string) {
 }
 
 interface MapLibreGpsLiveBusMarkerProps {
+  liveGps: AllLiveGpsPositionsState;
   linha: Linha;
   todasParadas: Parada[];
 }
@@ -84,6 +85,7 @@ interface PopupState {
 }
 
 export const MapLibreGpsLiveBusMarker = memo(function MapLibreGpsLiveBusMarker({
+  liveGps: { positions, status },
   linha,
   todasParadas,
 }: MapLibreGpsLiveBusMarkerProps) {
@@ -93,7 +95,6 @@ export const MapLibreGpsLiveBusMarker = memo(function MapLibreGpsLiveBusMarker({
   const prevHeadingRef = useRef<number | null>(null);
   const [popupState, setPopupState] = useState<PopupState | null>(null);
 
-  const { positions, status } = useAllLiveGpsPositionsState();
   const livePos = useMemo<LiveLocationPayload | null>(() => {
     const candidates = Array.from(positions.values()).filter(
       (position) => position.linhaId === linha.idRota,

@@ -25,9 +25,9 @@ import {
 } from 'react';
 import MapLibreMap, { type MapRef } from 'react-map-gl/maplibre';
 import { Tooltip } from '@/components/ui/Tooltip';
-import type { MapaRef } from '@/contexts/RotasSelectionContext';
+import { type MapaRef, useRotasSelectionState } from '@/contexts/RotasSelectionContext';
 import { useAuthContext } from '@/features/auth/context/AuthContext';
-import { useAllLiveGpsPositions } from '@/features/gps/hooks/useAllLiveGpsPositions';
+import { useAllLiveGpsPositionsState } from '@/features/gps/hooks/useAllLiveGpsPositions';
 import type { GpsTrackingState } from '@/features/gps/hooks/useGpsTrackingSession';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { CAMPUS_DISPLAY_NAME, COORDENADAS_CAMPUS } from '@/hooks/useLocalizacaoUsuario';
@@ -115,9 +115,20 @@ export function MapLibreView({
   const { isAuthenticated } = useAuthContext();
   const analytics = useAnalytics();
   const mapRef = useRef<MapRef>(null);
-  const [pitch, setPitch] = useState(0);
-  const [bearing, setBearing] = useState(0);
-  const [is3d, setIs3d] = useState(false);
+  const { mapViewportRef } = useRotasSelectionState();
+  const initialViewport = useRef(mapViewportRef.current);
+  const previousSelection = useRef({
+    parada: paradaSelecionada,
+    linha: linhaSelecionada,
+    restored: Boolean(initialViewport.current),
+  });
+  const previousLine = useRef({
+    linha: linhaSelecionada,
+    restored: Boolean(initialViewport.current),
+  });
+  const [pitch, setPitch] = useState(initialViewport.current?.pitch ?? 0);
+  const [bearing, setBearing] = useState(initialViewport.current?.bearing ?? 0);
+  const [is3d, setIs3d] = useState((initialViewport.current?.pitch ?? 0) > 0);
   const [tileProvider] = useState<TileProviderKey>(getStoredProvider);
   const [stopExpanded, setStopExpanded] = useState(false);
   const [paradaAberta, setParadaAberta] = useState<Parada | null>(null);
@@ -264,6 +275,13 @@ export function MapLibreView({
   // Centraliza na parada selecionada
   useEffect(() => {
     openParada(paradaSelecionada);
+    if (
+      previousSelection.current.restored &&
+      previousSelection.current.parada === paradaSelecionada
+    )
+      return;
+    previousSelection.current.restored = false;
+    previousSelection.current.parada = paradaSelecionada;
     if (!paradaSelecionada) return;
     const [lat, lng] = paradaSelecionada.coordenadas;
     mapRef.current?.flyTo({ center: [lng, lat], zoom: 17, duration: 800 });
@@ -273,13 +291,15 @@ export function MapLibreView({
   // centraliza na parada selecionada caso já esteja definida no contexto.
   const handleMapLoad = useCallback(() => {
     const parada = paradaSelecionadaRef.current;
-    if (!parada) return;
+    if (initialViewport.current || !parada) return;
     const [lat, lng] = parada.coordenadas;
     mapRef.current?.flyTo({ center: [lng, lat], zoom: 17, duration: 0 });
   }, []);
 
   // Ajusta bounds para linha selecionada
   useEffect(() => {
+    if (previousLine.current.restored && previousLine.current.linha === linhaSelecionada) return;
+    previousLine.current = { linha: linhaSelecionada, restored: false };
     if (paradaSelecionada || !linhaSelecionada?.coordenadasTrajeto?.length) return;
     openParada(null);
     const coords = linhaSelecionada.coordenadasTrajeto;
@@ -313,7 +333,8 @@ export function MapLibreView({
   // Linhas com GPS ao vivo (mapa colaborativo) nunca aparecem também como
   // estimativa teórica — cada linha some do MapLibreAllBusMarkers assim que
   // vira um marcador "AO VIVO" em MapLibreLiveGpsMarkers/MapLibreGpsLiveBusMarker.
-  const posicoesAoVivo = useAllLiveGpsPositions();
+  const liveGps = useAllLiveGpsPositionsState();
+  const posicoesAoVivo = liveGps.positions;
   const linhasComGpsAoVivo = useMemo(() => {
     const excluidas = new Set<string>();
     if (linhaGpsAtiva) excluidas.add(linhaGpsAtiva.idRota);
@@ -333,17 +354,29 @@ export function MapLibreView({
 
       <MapLibreMap
         ref={mapRef}
-        initialViewState={{
-          longitude: CAMPUS_LNG,
-          latitude: CAMPUS_LAT,
-          zoom: 15,
-          pitch: 0,
-          bearing: 0,
-        }}
+        initialViewState={
+          initialViewport.current ?? {
+            longitude: CAMPUS_LNG,
+            latitude: CAMPUS_LAT,
+            zoom: 15,
+            pitch: 0,
+            bearing: 0,
+          }
+        }
         style={{ width: '100%', height: '100%' }}
         mapStyle={mapStyle}
         pitchWithRotate
         touchPitch
+        onMoveEnd={(e) => {
+          const center = e.target.getCenter();
+          mapViewportRef.current = {
+            longitude: center.lng,
+            latitude: center.lat,
+            zoom: e.target.getZoom(),
+            pitch: e.target.getPitch(),
+            bearing: e.target.getBearing(),
+          };
+        }}
         onPitch={(e) => setPitch(e.target.getPitch())}
         onRotate={(e) => setBearing(e.target.getBearing())}
         onLoad={handleMapLoad}
@@ -373,6 +406,7 @@ export function MapLibreView({
 
         <MapLibreLiveGpsMarkers
           linhas={linhasAtivas}
+          liveGps={liveGps}
           linhaExcluidaId={linhaGpsAtivaTemPosicoes ? null : (linhaGpsAtiva?.idRota ?? null)}
         />
 
@@ -382,6 +416,7 @@ export function MapLibreView({
           <MapLibreGpsLiveBusMarker
             key={linhaGpsAtiva.idRota}
             linha={linhaGpsAtiva}
+            liveGps={liveGps}
             todasParadas={todasParadas}
           />
         )}
