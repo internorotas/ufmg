@@ -6,15 +6,15 @@ import { cn } from '@/lib/utils';
 
 const systemBannerVariants = tv({
   slots: {
-    root: 'mb-3 rounded-(--shape-sm) border p-3',
-    header: 'flex items-start gap-2',
+    root: 'mb-2 rounded-(--shape-sm) border pl-3 pr-1 py-1',
+    header: 'flex items-center gap-2',
     icon: 'mt-0.5 size-5 shrink-0',
     body: 'min-w-0 flex-1',
     title: 'text-sm font-semibold leading-snug',
-    description: 'mt-1 text-xs leading-relaxed lg:text-sm',
+    description: 'py-1 text-xs leading-normal sm:text-sm',
     actions: 'mt-3 flex flex-wrap gap-2',
     close: [
-      'ml-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-(--shape-sm) border transition-colors',
+      'inline-flex min-h-11 min-w-11 items-center justify-center rounded-(--shape-sm) transition-colors',
       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-focus',
     ],
   },

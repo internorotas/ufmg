@@ -25,7 +25,7 @@ export const inputVariants = tv({
   variants: {
     size: {
       sm: 'h-8 px-3 text-sm',
-      md: 'h-10 px-4 text-sm',
+      md: 'h-11 px-4 text-sm',
       lg: 'h-12 px-4 text-base',
     },
     hasLeftIcon: {
@@ -238,7 +238,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
               hasLeftIcon: true,
               hasRightIcon: (showClear && hasValue) || (!hasValue && !!shortcut),
             }),
-            'pr-10',
+            'pr-12 [&::-webkit-search-cancel-button]:hidden',
             className,
           )}
           {...props}
@@ -250,7 +250,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
             type="button"
             onClick={handleClear}
             onMouseDown={(e) => e.preventDefault()}
-            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-text-secondary transition-colors cursor-pointer hover:bg-card-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+            className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-text-secondary transition-colors cursor-pointer hover:bg-card-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-1 focus-visible:ring-offset-background"
             aria-label="Limpar busca"
             title="Limpar busca"
           >

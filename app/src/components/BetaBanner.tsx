@@ -1,4 +1,3 @@
-import { FlaskConical } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { SystemBanner } from './SystemBanner';
 
@@ -29,10 +28,10 @@ export function BetaBanner() {
   return (
     <SystemBanner
       variant="warning"
-      icon={<FlaskConical className="size-4.5" aria-hidden="true" />}
-      title="Ambiente em teste"
+      role="status"
+      className="mb-0 rounded-none border-x-0 border-t-0 py-0"
       onDismiss={handleDismiss}
-      description="Estamos em versão beta. O ambiente pode ficar indisponível ou apresentar oscilações. Agradecemos sua compreensão."
+      description="Versão beta. O serviço pode oscilar."
     />
   );
 }

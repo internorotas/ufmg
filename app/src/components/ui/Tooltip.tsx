@@ -72,6 +72,9 @@ export function Tooltip({ content, children, className, position = 'top' }: Tool
       onMouseLeave={hide}
       onFocus={show}
       onBlur={hide}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') hide();
+      }}
     >
       {children}
       {visible && (
@@ -79,7 +82,7 @@ export function Tooltip({ content, children, className, position = 'top' }: Tool
           id={id}
           role="tooltip"
           className={cn(
-            'pointer-events-none absolute z-(--z-tooltip) w-max max-w-52 rounded-lg px-3 py-2 text-left shadow-xl',
+            'pointer-events-none absolute z-(--z-tooltip) w-max max-w-[min(13rem,60vw)] rounded-lg px-3 py-2 text-left shadow-(--elevation-2)',
             'bg-(--text-primary) text-xs font-medium leading-snug text-(--background)',
             balloonClasses[position],
           )}

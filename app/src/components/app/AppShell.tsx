@@ -2,7 +2,7 @@
  * AppShell - Layout compartilhado das páginas internas
  *
  * Aplica header consistente (voltar + título + ações opcionais), área de conteúdo
- * com largura máxima e BottomNav fixa. Usado por /perfil, /ranking, /sobre, /mais.
+ * com largura máxima e BottomNav no fluxo do layout. Usado por /perfil, /ranking, /sobre, /mais.
  *
  * A rota / (mapa) mantém seu layout próprio (MenuLateral + Mapa em tela cheia).
  */
@@ -48,25 +48,25 @@ export function AppShell({
       </a>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="sticky top-0 z-(--z-content-header) border-b border-(--card-border) bg-background">
-          <div className="mx-auto flex min-h-16 w-full max-w-5xl items-center gap-4 px-4 py-3 sm:px-6">
+        <header className="shrink-0 pt-[env(safe-area-inset-top)] z-(--z-content-header) border-b border-(--card-border) bg-background">
+          <div className="mx-auto flex min-h-14 w-full max-w-5xl flex-wrap items-center gap-2 px-2 py-1.5 sm:gap-4 sm:py-3 sm:px-6">
             <Link
               to={backTo}
               aria-label={backLabel}
               title={backLabel}
-              className="surface-card-interactive flex size-11 shrink-0 items-center justify-center bg-card text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+              className="rounded-md hover:bg-card-hover flex size-11 shrink-0 items-center justify-center bg-card text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
             >
               <ArrowLeft size={20} aria-hidden="true" />
             </Link>
-            <div className="min-w-0 flex-1">
-              <h1 className="truncate text-base font-semibold leading-tight sm:text-lg">{title}</h1>
+            <div className="min-w-0 flex-1 basis-36">
+              <h1 className="break-words text-lg font-semibold leading-tight">{title}</h1>
               {description ? (
-                <p className="mt-0.5 truncate text-xs text-text-secondary sm:text-sm">
-                  {description}
-                </p>
+                <p className="mt-0.5 text-xs text-text-secondary sm:text-sm">{description}</p>
               ) : null}
             </div>
-            {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+            {actions ? (
+              <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>
+            ) : null}
           </div>
         </header>
 
@@ -83,7 +83,7 @@ export function AppShell({
             id="shell-main"
             tabIndex={-1}
             className={cn(
-              'min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pt-5 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 md:pb-5',
+              'min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-5 sm:px-6 md:pb-5',
               contentClassName,
             )}
           >
