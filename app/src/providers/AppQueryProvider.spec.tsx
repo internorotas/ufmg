@@ -26,4 +26,31 @@ describe('AppQueryProvider', () => {
     act(() => useAuthStore.getState().resetSession());
     expect(result.current.getQueryData(['profile'])).toBeUndefined();
   });
+
+  it('cancela consultas em andamento ao sair e impede dados da sessão anterior', async () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <AppQueryProvider>{children}</AppQueryProvider>
+    );
+    const { result } = renderHook(() => useQueryClient(), { wrapper });
+    act(() =>
+      useAuthStore.getState().setAuthenticatedSession({
+        accessToken: 'test',
+        user: { id: 1, displayName: 'Teste', avatarUrl: null, nickname: null },
+      }),
+    );
+    let signal: AbortSignal | undefined;
+    const request = result.current
+      .fetchQuery({
+        queryKey: ['private'],
+        queryFn: (context) => {
+          signal = context.signal;
+          return new Promise<string>(() => {});
+        },
+      })
+      .catch(() => undefined);
+    act(() => useAuthStore.getState().resetSession());
+    await request;
+    expect(signal?.aborted).toBe(true);
+    expect(result.current.getQueryData(['private'])).toBeUndefined();
+  });
 });

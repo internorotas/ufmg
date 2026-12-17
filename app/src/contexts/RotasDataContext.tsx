@@ -76,9 +76,9 @@ export function RotasDataProvider({ children }: RotasDataProviderProps) {
 
   const transitQuery = useQuery({
     queryKey: ['transit', 'data', tenantSlug, userId],
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (!token) throw new Error('Sessão de trânsito indisponível');
-      return fetchTransitDataBinary(token);
+      return fetchTransitDataBinary(token, signal);
     },
     enabled: Boolean(token),
     staleTime: 60_000,
@@ -121,7 +121,9 @@ export function RotasDataProvider({ children }: RotasDataProviderProps) {
   const rotasService = apiService ?? fallback?.service ?? RotasService;
   const dataSource: RotasDataSource = apiService ? 'api' : 'source-fallback';
   const dataVersion = apiService ? 'v1' : (fallback?.dataVersion ?? 'unknown');
-  const dataUpdatedAt = apiService ? new Date(transitQuery.dataUpdatedAt).toISOString() : '';
+  const dataUpdatedAt = apiService
+    ? new Date(transitQuery.dataUpdatedAt).toISOString()
+    : (fallback?.updatedAt ?? '');
   const isLoadingData = !apiService && !fallback && !fallbackError;
   const dataError =
     fallbackError && !apiService ? 'Não foi possível carregar os dados de linhas e paradas.' : null;
@@ -133,32 +135,46 @@ export function RotasDataProvider({ children }: RotasDataProviderProps) {
     [transitSession.onTurnstileSuccess],
   );
 
-  // Renderiza Turnstile via API vanilla (sem depender do React wrapper que o Rocket Loader quebra)
+  // A versão recria o widget após a expiração da sessão.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a versão exige recriar o widget
   useEffect(() => {
     if (!TURNSTILE_SITE_KEY || transitSession.disabled) return;
+    const siteKey = TURNSTILE_SITE_KEY;
 
     const container = turnstileContainerRef.current;
     if (!container) return;
 
-    const tw = (window as unknown as TurnstileWindow).turnstile;
-    if (!tw) return;
-
-    const widgetId = tw.render(container, {
-      sitekey: TURNSTILE_SITE_KEY,
-      size: 'compact',
-      callback: handleTurnstileSuccess,
-      'error-callback': transitSession.onTurnstileError,
-      'expired-callback': transitSession.onTurnstileError,
-    });
-    turnstileWidgetRef.current = widgetId;
+    const renderWidget = () => {
+      const tw = (window as unknown as TurnstileWindow).turnstile;
+      if (!tw || turnstileWidgetRef.current) return;
+      turnstileWidgetRef.current = tw.render(container, {
+        sitekey: siteKey,
+        size: 'compact',
+        callback: handleTurnstileSuccess,
+        'error-callback': transitSession.onTurnstileError,
+        'expired-callback': transitSession.onTurnstileError,
+      });
+    };
+    renderWidget();
+    const timer = window.setInterval(() => {
+      renderWidget();
+      if (turnstileWidgetRef.current) window.clearInterval(timer);
+    }, 250);
 
     return () => {
-      if (turnstileWidgetRef.current) {
+      window.clearInterval(timer);
+      const tw = (window as unknown as TurnstileWindow).turnstile;
+      if (turnstileWidgetRef.current && tw) {
         tw.remove(turnstileWidgetRef.current);
         turnstileWidgetRef.current = null;
       }
     };
-  }, [transitSession.disabled, handleTurnstileSuccess, transitSession.onTurnstileError]);
+  }, [
+    transitSession.disabled,
+    transitSession.challengeVersion,
+    handleTurnstileSuccess,
+    transitSession.onTurnstileError,
+  ]);
 
   const linhasData = useMemo(() => rotasService.getTodasLinhas(), [rotasService]);
   const todasParadas = useMemo(() => rotasService.getTodasParadas(), [rotasService]);
@@ -172,7 +188,7 @@ export function RotasDataProvider({ children }: RotasDataProviderProps) {
       dataSource,
       dataVersion,
       dataUpdatedAt,
-      isOfflineDataFallback: dataSource !== 'api',
+      isOfflineDataFallback: dataSource !== 'api' || transitQuery.isError || !token,
       rotasService,
     }),
     [
@@ -183,6 +199,8 @@ export function RotasDataProvider({ children }: RotasDataProviderProps) {
       dataSource,
       dataVersion,
       dataUpdatedAt,
+      transitQuery.isError,
+      token,
       rotasService,
     ],
   );

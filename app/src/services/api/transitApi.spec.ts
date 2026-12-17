@@ -1,5 +1,6 @@
 import { parse as parseProto } from 'protobufjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useAuthStore } from '@/features/auth/store/authStore';
 import { fetchTransitDataBinary } from './transitApi';
 
 const TEST_TRANSIT_PROTO = `
@@ -80,6 +81,24 @@ function encodeTransitFixture(): ArrayBuffer {
 describe('transitApi', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    useAuthStore.getState().resetSession();
+  });
+
+  it('envia credenciais atuais e não compartilha consultas entre identidades', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 401 });
+    vi.stubGlobal('fetch', fetchMock);
+    const anonymous = fetchTransitDataBinary('transit');
+    useAuthStore.getState().setAuthenticatedSession({
+      accessToken: 'access',
+      user: { id: 1, displayName: 'Teste', avatarUrl: null, nickname: null },
+    });
+    const authenticated = fetchTransitDataBinary('transit');
+    await Promise.allSettled([anonymous, authenticated]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(new Headers(fetchMock.mock.calls[0][1].headers).get('Authorization')).toBeNull();
+    expect(new Headers(fetchMock.mock.calls[1][1].headers).get('Authorization')).toBe(
+      'Bearer access',
+    );
   });
 
   it('fetchTransitDataBinary lança erro em resposta HTTP não-ok', async () => {
