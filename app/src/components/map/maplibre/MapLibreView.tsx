@@ -79,6 +79,7 @@ export interface MapLibreViewProps {
   active?: boolean;
   todasParadas: Parada[];
   linhasAtivas: Linha[];
+  todasLinhas: Linha[];
   linhaSelecionada: Linha | null;
   paradaSelecionada: Parada | null;
   localizacaoUsuario?: [number, number] | null;
@@ -100,6 +101,7 @@ export function MapLibreView({
   active = true,
   todasParadas,
   linhasAtivas,
+  todasLinhas,
   linhaSelecionada,
   paradaSelecionada,
   localizacaoUsuario,
@@ -408,7 +410,7 @@ export function MapLibreView({
         />
 
         <MapLibreLiveGpsMarkers
-          linhas={linhasAtivas}
+          linhas={todasLinhas}
           liveGps={liveGps}
           linhaExcluidaId={linhaGpsAtivaTemPosicoes ? null : (linhaGpsAtiva?.idRota ?? null)}
         />

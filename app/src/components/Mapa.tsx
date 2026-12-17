@@ -28,6 +28,7 @@ export interface MapaProps {
   active?: boolean;
   todasParadas: Parada[];
   linhasAtivas: Linha[];
+  todasLinhas: Linha[];
   linhaSelecionada: Linha | null;
   paradaSelecionada: Parada | null;
   /** Coordenadas do usuário [lat, lng] */
@@ -50,6 +51,7 @@ export function Mapa({
   active = true,
   todasParadas,
   linhasAtivas,
+  todasLinhas,
   linhaSelecionada,
   paradaSelecionada,
   localizacaoUsuario,
@@ -164,6 +166,7 @@ export function Mapa({
           ref={ref}
           todasParadas={todasParadas}
           linhasAtivas={linhasAtivas}
+          todasLinhas={todasLinhas}
           linhaSelecionada={linhaSelecionada}
           paradaSelecionada={paradaSelecionada}
           localizacaoUsuario={localizacaoUsuario}

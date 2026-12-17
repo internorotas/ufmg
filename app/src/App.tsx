@@ -574,6 +574,10 @@ function AppContent({ active }: { active: boolean }) {
         : [],
     [linhasData, isOfflineDataFallback, isCalendarReady],
   );
+  const todasLinhas = useMemo(
+    () => linhasData.categoriasDias.flatMap((categoria) => categoria.linhas),
+    [linhasData],
+  );
 
   const handleInfoBannerDismiss = useCallback(() => {
     sessionStorage.setItem('info-banner-dismissed', '1');
@@ -694,7 +698,7 @@ function AppContent({ active }: { active: boolean }) {
               aria-live="polite"
               className={`pointer-events-none absolute left-16 right-16 ${linhaSelecionada ? 'top-16' : 'top-2'} z-(--z-map-decor) mx-auto flex max-h-[40%] max-w-md flex-col gap-2 overflow-y-auto`}
             >
-              {hasSeenOnboarding && (
+              {hasSeenOnboarding && !currentCalendarPeriod && (
                 <div className="pointer-events-auto">
                   <CalendarCoverageBanner status={calendarStatus} />
                 </div>
@@ -711,6 +715,7 @@ function AppContent({ active }: { active: boolean }) {
                 !linhaSelecionada &&
                 !paradaSelecionada &&
                 !currentCalendarPeriod &&
+                calendarStatus === 'completa' &&
                 !infoBannerDismissed && (
                   <div className="pointer-events-auto">
                     <InfoBanner onDismiss={handleInfoBannerDismiss} />
@@ -758,6 +763,7 @@ function AppContent({ active }: { active: boolean }) {
                   ref={mapaRef}
                   todasParadas={todasParadas}
                   linhasAtivas={linhasAtivas}
+                  todasLinhas={todasLinhas}
                   linhaSelecionada={linhaSelecionada}
                   paradaSelecionada={paradaSelecionada}
                   localizacaoUsuario={localizacao}
