@@ -1,6 +1,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   Box,
+  ChevronUp,
   Compass,
   CornerUpLeft,
   LoaderCircle,
@@ -118,11 +119,13 @@ export function MapLibreView({
   const [bearing, setBearing] = useState(0);
   const [is3d, setIs3d] = useState(false);
   const [tileProvider] = useState<TileProviderKey>(getStoredProvider);
+  const [stopExpanded, setStopExpanded] = useState(false);
   const [paradaAberta, setParadaAberta] = useState<Parada | null>(null);
   const [predioAberto, setPredioAberto] = useState<PredioInfo | null>(null);
 
   // Exclusão mútua: abrir parada fecha prédio e vice-versa
   const openParada = useCallback((parada: Parada | null) => {
+    setStopExpanded(false);
     setParadaAberta(parada);
     if (parada) setPredioAberto(null);
   }, []);
@@ -449,14 +452,13 @@ export function MapLibreView({
           {/* biome-ignore lint/a11y/noStaticElementInteractions: bloqueia propagação para o wrapper externo que fecha o card */}
           <div
             className="w-full max-w-sm flex flex-col rounded-t-2xl bg-card shadow-[0_-4px_24px_rgba(0,0,0,0.18)] ring-1 ring-card-border"
-            style={{ maxHeight: 'min(75cqh, 560px)' }}
+            style={{ maxHeight: stopExpanded ? '75cqh' : '48cqh' }}
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => {
               if (e.key !== 'Escape') e.stopPropagation();
             }}
           >
-            {/* Header: handle centralizado + share + botão fechar */}
-            <div className="relative flex min-h-12 shrink-0 items-center justify-center border-b border-card-border px-4 py-2.5">
+            <div className="relative flex min-h-11 shrink-0 items-center justify-center border-b border-card-border px-4">
               <button
                 type="button"
                 onClick={() => {
@@ -478,7 +480,20 @@ export function MapLibreView({
               >
                 <Share2 size={15} aria-hidden="true" />
               </button>
-              <div className="h-1 w-10 rounded-full bg-card-border" aria-hidden="true" />
+              <button
+                type="button"
+                aria-expanded={stopExpanded}
+                aria-controls="stop-info"
+                onClick={() => setStopExpanded((value) => !value)}
+                className="flex min-h-11 items-center gap-1 rounded px-2 text-xs font-medium text-text-secondary hover:bg-card-hover"
+              >
+                <ChevronUp
+                  size={16}
+                  aria-hidden="true"
+                  className={stopExpanded ? 'rotate-180' : ''}
+                />
+                {stopExpanded ? 'Recolher' : 'Expandir'}
+              </button>
               <button
                 type="button"
                 onClick={() => openParada(null)}
@@ -489,7 +504,11 @@ export function MapLibreView({
                 <X size={16} aria-hidden="true" />
               </button>
             </div>
-            <div className="overflow-y-auto">
+            <div
+              id="stop-info"
+              key={paradaAberta.idParada}
+              className="min-h-0 overflow-y-auto overscroll-contain"
+            >
               <ConteudoPopupParada parada={paradaAberta} onClose={() => openParada(null)} />
             </div>
           </div>
@@ -514,7 +533,7 @@ export function MapLibreView({
               if (e.key !== 'Escape') e.stopPropagation();
             }}
           >
-            <div className="relative flex min-h-12 shrink-0 items-center justify-center border-b border-card-border px-4 py-2.5">
+            <div className="relative flex min-h-11 shrink-0 items-center justify-center border-b border-card-border px-4">
               <div className="h-1 w-10 rounded-full bg-card-border" aria-hidden="true" />
               <button
                 type="button"

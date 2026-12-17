@@ -38,6 +38,13 @@ test('busca em tela estreita aceita termos sem acento e abre a parada pelo tecla
   await stop.press('Enter');
   const close = page.getByRole('button', { name: 'Fechar card da parada' });
   await expect(close).toBeFocused();
+  const expand = page.getByRole('button', { name: 'Expandir', exact: true });
+  await expect(expand).toHaveAttribute('aria-expanded', 'false');
+  await expand.click();
+  await expect(page.getByRole('button', { name: 'Recolher', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
   await page.keyboard.press('Escape');
   await expect(close).toBeHidden();
   await expect(search).toBeFocused();

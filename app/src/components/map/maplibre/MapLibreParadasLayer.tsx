@@ -208,12 +208,12 @@ export function ConteudoPopupParada({ parada, onClose }: ConteudoPopupParadaProp
     <section
       data-slot="container"
       aria-labelledby={headingId}
-      className="flex w-full flex-col gap-3 p-3 pt-4 text-text-primary"
+      className="flex w-full flex-col gap-2 p-3 text-text-primary"
     >
       <header data-slot="header" className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-accent text-brand-dark"
+          className="flex size-7 shrink-0 items-center justify-center text-brand-primary dark:text-brand-accent"
         >
           <MapPin size={20} />
         </span>
@@ -257,9 +257,9 @@ export function ConteudoPopupParada({ parada, onClose }: ConteudoPopupParadaProp
         <section
           data-slot="lines-section"
           aria-labelledby={linhasLabelId}
-          className="border-t border-card-border pt-3"
+          className="border-t border-card-border pt-2"
         >
-          <div className="mb-2 flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <span
               aria-hidden="true"
               className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-primary text-white shadow-sm"
@@ -371,8 +371,8 @@ export function ConteudoPopupParada({ parada, onClose }: ConteudoPopupParadaProp
       ) : null}
 
       {parada.bhtransLinhas && parada.bhtransLinhas.length > 0 ? (
-        <section data-slot="bhtrans-lines" className="border-t border-card-border pt-3">
-          <div className="mb-2 flex items-center gap-2">
+        <section data-slot="bhtrans-lines" className="border-t border-card-border pt-2">
+          <div className="flex items-center gap-2">
             <span
               aria-hidden="true"
               className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-accent text-brand-dark"
@@ -394,7 +394,7 @@ export function ConteudoPopupParada({ parada, onClose }: ConteudoPopupParadaProp
       ) : null}
 
       {parada.descricao && parada.descricao !== parada.nome ? (
-        <section data-slot="description" className="border-t border-card-border pt-3">
+        <section data-slot="description" className="border-t border-card-border pt-2">
           <p className="text-xs italic text-text-secondary">{parada.descricao}</p>
         </section>
       ) : null}
@@ -422,7 +422,7 @@ function MapLibrePlannerStopActions({ parada, onClose }: { parada: Parada; onClo
   };
 
   return (
-    <fieldset data-slot="planner-actions" className="flex gap-2 border-t border-card-border pt-3">
+    <fieldset data-slot="planner-actions" className="flex gap-2 border-t border-card-border pt-2">
       <legend className="sr-only">Usar esta parada no planejador</legend>
       <button
         type="button"
