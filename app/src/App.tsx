@@ -568,11 +568,8 @@ function AppContent({ active }: { active: boolean }) {
   }, [handleInactivityTimeout, trackEvent]);
 
   const linhasAtivas = useMemo(
-    () =>
-      linhasData && !isOfflineDataFallback && isCalendarReady
-        ? getActiveCategoryLinhas(linhasData)
-        : [],
-    [linhasData, isOfflineDataFallback, isCalendarReady],
+    () => (linhasData && isCalendarReady ? getActiveCategoryLinhas(linhasData) : []),
+    [linhasData, isCalendarReady],
   );
   const todasLinhas = useMemo(
     () => linhasData.categoriasDias.flatMap((categoria) => categoria.linhas),
@@ -680,7 +677,7 @@ function AppContent({ active }: { active: boolean }) {
             onParadaClick={handleParadaClick}
             onOpenLegalModal={handleOpenLegalModal}
             linhaSelecionada={linhaSelecionada}
-            isOffline={isOffline || isOfflineDataFallback}
+            isOffline={isOffline}
             authStatus={authStatus}
             isAuthenticated={isAuthenticated}
             userScore={null}
