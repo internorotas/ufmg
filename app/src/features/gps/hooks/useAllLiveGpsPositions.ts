@@ -28,7 +28,12 @@ export function useAllLiveGpsPositionsState(enabled = true): AllLiveGpsPositions
     queryFn: ({ signal }) => getAllLiveGpsPositions(isAuthenticated, signal),
     enabled,
     staleTime: POLL_INTERVAL_MS,
-    refetchInterval: enabled ? POLL_INTERVAL_MS : false,
+    refetchInterval: enabled
+      ? (query) =>
+          query.state.error instanceof LiveGpsFetchError && query.state.error.status === 404
+            ? 5 * 60_000
+            : POLL_INTERVAL_MS
+      : false,
     refetchOnWindowFocus: true,
     refetchIntervalInBackground: false,
     retry: false,
@@ -51,7 +56,9 @@ export function useAllLiveGpsPositionsState(enabled = true): AllLiveGpsPositions
   );
 
   let status: AllLiveGpsPositionsState['status'];
-  if (expired) {
+  if (query.error instanceof LiveGpsFetchError && !query.data) {
+    status = query.error.fetchStatus;
+  } else if (expired) {
     status = 'expired';
   } else if (query.error instanceof LiveGpsFetchError && query.data) {
     status = 'stale';

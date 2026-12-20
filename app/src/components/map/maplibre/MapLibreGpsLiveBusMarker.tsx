@@ -6,7 +6,6 @@ import type { LiveGpsBatchItem } from '@/features/gps/api/gpsClient';
 import type { AllLiveGpsPositionsState } from '@/features/gps/hooks/useAllLiveGpsPositions';
 import { useBusPosition } from '@/features/gps/hooks/useBusPosition';
 import { numLinha } from '@/features/gps/lib/markerUtils';
-import { calcularPosicaoTeorica } from '@/lib/busPosition';
 import { getContrastingTextColor, hexToRgba } from '@/lib/utils';
 import type { Linha, Parada } from '@/types/data.types';
 
@@ -79,11 +78,6 @@ function criarIconeHtml(
   `;
 }
 
-interface PopupState {
-  lng: number;
-  lat: number;
-}
-
 export const MapLibreGpsLiveBusMarker = memo(function MapLibreGpsLiveBusMarker({
   liveGps: { positions, status },
   linha,
@@ -91,9 +85,8 @@ export const MapLibreGpsLiveBusMarker = memo(function MapLibreGpsLiveBusMarker({
 }: MapLibreGpsLiveBusMarkerProps) {
   const { current: mapInstance } = useMap();
   const markerRef = useRef<maplibregl.Marker | null>(null);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const prevHeadingRef = useRef<number | null>(null);
-  const [popupState, setPopupState] = useState<PopupState | null>(null);
+  const renderedIcon = useRef<string | null>(null);
+  const [popupOpen, setPopupOpen] = useState(false);
 
   const livePos = useMemo<LiveLocationPayload | null>(() => {
     const candidates = Array.from(positions.values()).filter(
@@ -121,108 +114,62 @@ export const MapLibreGpsLiveBusMarker = memo(function MapLibreGpsLiveBusMarker({
     status !== 'expired';
   const theoreticalPos = useBusPosition(linha, todasParadas);
 
-  // Posição inicial — calculada uma vez na montagem
-  const [initialPos, setInitialPos] = useState<[number, number] | null>(() => {
-    const pos = calcularPosicaoTeorica(linha, todasParadas, new Date());
-    return pos ? [pos.lat, pos.lng] : null;
-  });
-
-  // Se não há posição teórica mas chega GPS ao vivo, usa essa posição para montar o marcador
-  useEffect(() => {
-    if (!initialPos && livePos) {
-      setInitialPos([livePos.lat, livePos.lng]);
-    }
-  }, [livePos, initialPos]);
-
-  // Cria o marcador imperativo quando o mapa e a posição inicial estiverem prontos
-  useEffect(() => {
-    if (!initialPos) return;
-    const map = mapInstance?.getMap();
-    if (!map) return;
-
-    const el = document.createElement('div');
-    el.style.width = '36px';
-    el.style.height = '36px';
-    el.style.cursor = 'pointer';
-    el.innerHTML = criarIconeHtml(linha.corHex, null, false, false, false);
-
-    el.addEventListener('click', () => {
-      const m = markerRef.current;
-      if (!m) return;
-      const lngLat = m.getLngLat();
-      setPopupState({ lng: lngLat.lng, lat: lngLat.lat });
-    });
-
-    const marker = new maplibregl.Marker({ element: el, anchor: 'center' });
-    marker.setLngLat([initialPos[1], initialPos[0]]);
-    marker.addTo(map);
-    markerRef.current = marker;
-
-    return () => {
-      marker.remove();
-      markerRef.current = null;
-      prevHeadingRef.current = null;
-      if (intervalRef.current !== null) clearInterval(intervalRef.current);
-    };
-  }, [mapInstance, initialPos, linha.corHex]);
-
-  // Atualiza posição via GPS ao vivo (lote HTTP), refletindo stale no ícone
-  useEffect(() => {
-    if (!livePos || !markerRef.current) return;
-    markerRef.current.setLngLat([livePos.lng, livePos.lat]);
-    markerRef.current.getElement().innerHTML = criarIconeHtml(
-      linha.corHex,
-      livePos.heading,
-      true,
-      isStale,
-      livePos.delayed,
-    );
-  }, [livePos, linha.corHex, isStale]);
-
-  // Mantém popup sincronizado com a posição GPS ao vivo
-  useEffect(() => {
-    if (!livePos) return;
-    setPopupState((current) => (current ? { lng: livePos.lng, lat: livePos.lat } : current));
-  }, [livePos]);
-
-  // Posição teórica atualizada a cada 5s quando não há GPS ao vivo
-  useEffect(() => {
-    if (livePos) return;
-
-    const tick = () => {
-      const pos = calcularPosicaoTeorica(linha, todasParadas, new Date());
-      if (pos && markerRef.current) {
-        markerRef.current.setLngLat([pos.lng, pos.lat]);
-        const diff = Math.abs((pos.heading ?? 0) - (prevHeadingRef.current ?? 0));
-        if (diff > 15 || prevHeadingRef.current === null) {
-          prevHeadingRef.current = pos.heading;
-          markerRef.current.getElement().innerHTML = criarIconeHtml(
-            linha.corHex,
-            pos.heading,
-            false,
-            false,
-            false,
-          );
-        }
-      }
-    };
-
-    intervalRef.current = setInterval(tick, 5_000);
-    return () => {
-      if (intervalRef.current !== null) clearInterval(intervalRef.current);
-    };
-  }, [linha, todasParadas, livePos]);
-
-  if (!popupState) return null;
-
+  const position = livePos ?? theoreticalPos;
+  const lat = position?.lat;
+  const lng = position?.lng;
+  const heading = position?.heading ?? null;
   const isLive = livePos !== null;
+  const isDelayed = livePos?.delayed ?? false;
+
+  // A estimativa pode começar ou terminar depois de selecionar a linha.
+  useEffect(() => {
+    if (!mapInstance) return;
+    return () => {
+      markerRef.current?.remove();
+      markerRef.current = null;
+    };
+  }, [mapInstance]);
+
+  useEffect(() => {
+    const map = mapInstance?.getMap();
+    if (!map || lat === undefined || lng === undefined) {
+      markerRef.current?.remove();
+      markerRef.current = null;
+      setPopupOpen(false);
+      return;
+    }
+
+    let marker = markerRef.current;
+    if (!marker) {
+      const el = document.createElement('div');
+      el.style.width = '36px';
+      el.style.height = '36px';
+      el.style.cursor = 'pointer';
+      marker = new maplibregl.Marker({ element: el, anchor: 'center' });
+      marker.setLngLat([lng, lat]);
+      marker.addTo(map);
+      markerRef.current = marker;
+      renderedIcon.current = null;
+      el.addEventListener('click', () => setPopupOpen(true));
+    } else {
+      marker.setLngLat([lng, lat]);
+    }
+    const html = criarIconeHtml(linha.corHex, heading, isLive, isStale, isDelayed);
+    if (renderedIcon.current !== html) {
+      marker.getElement().innerHTML = html;
+      renderedIcon.current = html;
+    }
+  }, [mapInstance, lat, lng, heading, linha.corHex, isLive, isStale, isDelayed]);
+
+  if (!popupOpen || lat === undefined || lng === undefined) return null;
+
   const num = numLinha(linha);
 
   return (
     <Popup
-      longitude={popupState.lng}
-      latitude={popupState.lat}
-      onClose={() => setPopupState(null)}
+      longitude={lng}
+      latitude={lat}
+      onClose={() => setPopupOpen(false)}
       closeButton
       closeOnClick={false}
       maxWidth="220px"
@@ -303,7 +250,7 @@ function BusPopup({
       {hasConnectionError && (
         <div className="flex items-center gap-1.5 rounded bg-warning-bg px-2 py-1.5 text-xs text-warning-text">
           <AlertTriangle size={12} aria-hidden="true" className="shrink-0" />
-          <span>Sem conexão com o servidor</span>
+          <span>Posições ao vivo indisponíveis</span>
         </div>
       )}
 
