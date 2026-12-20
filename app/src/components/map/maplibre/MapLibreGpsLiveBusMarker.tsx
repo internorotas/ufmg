@@ -250,7 +250,7 @@ function BusPopup({
       {hasConnectionError && (
         <div className="flex items-center gap-1.5 rounded bg-warning-bg px-2 py-1.5 text-xs text-warning-text">
           <AlertTriangle size={12} aria-hidden="true" className="shrink-0" />
-          <span>Sem conexão com o servidor</span>
+          <span>Posições ao vivo indisponíveis</span>
         </div>
       )}
 

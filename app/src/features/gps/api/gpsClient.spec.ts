@@ -16,6 +16,22 @@ describe('gpsClient live positions', () => {
     vi.unstubAllGlobals();
   });
 
+  it('não repete 404 após troca de autenticação e tenta novamente depois de cinco minutos', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(jsonResponse(200, []));
+    vi.stubGlobal('fetch', fetchMock);
+    const { getAllLiveGpsPositions } = await import('./gpsClient');
+    await expect(getAllLiveGpsPositions(false)).rejects.toMatchObject({ status: 404 });
+    await expect(getAllLiveGpsPositions(true)).rejects.toMatchObject({ status: 404 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    now.mockReturnValue(301_001);
+    await expect(getAllLiveGpsPositions(false)).resolves.toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('validates the live contract and keeps opaque vehicle keys', async () => {
     const body = [
       {
