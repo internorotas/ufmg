@@ -359,10 +359,16 @@ const liveGpsBatchSchema = z.array(
 // `delayed`). O token real fica somente no auth wrapper; este cliente recebe
 // apenas o modo de autenticação para não carregar uma cópia potencialmente
 // obsoleta do token entre render e execução da query.
+const LIVE_GPS_404_RETRY_MS = 5 * 60_000;
+let liveGpsUnavailableUntil = 0;
+
 export async function getAllLiveGpsPositions(
   isAuthenticated: boolean,
   signal?: AbortSignal,
 ): Promise<LiveGpsBatchItem[]> {
+  if (Date.now() < liveGpsUnavailableUntil) {
+    throw new LiveGpsFetchError(404, 'invalid-response');
+  }
   const url = resolveApiEndpoint('/v1/gps/live');
   let response: Response;
   try {
@@ -373,6 +379,10 @@ export async function getAllLiveGpsPositions(
     throw new LiveGpsFetchError(null, 'network-offline');
   }
 
+  if (response.status === 404) {
+    liveGpsUnavailableUntil = Date.now() + LIVE_GPS_404_RETRY_MS;
+    throw new LiveGpsFetchError(404, 'invalid-response');
+  }
   if (response.status === 401) {
     throw new LiveGpsFetchError(401, 'unauthorized');
   }
