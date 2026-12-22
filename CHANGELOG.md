@@ -1,3 +1,10 @@
+## [1.4.3](https://github.com/internorotas/ufmg/compare/v1.4.2...v1.4.3) (2026-12-22)
+
+
+### Bug Fixes
+
+* **tema:** ativar Natal 2026 no GitHub Pages legado ([#448](https://github.com/internorotas/ufmg/issues/448)) ([a16248e](https://github.com/internorotas/ufmg/commit/a16248e537956c74847775816f951cb4f98e71d3))
+
 ## [1.4.2](https://github.com/internorotas/ufmg/compare/v1.4.1...v1.4.2) (2026-12-09)
 
 
