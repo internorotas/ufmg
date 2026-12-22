@@ -8,14 +8,16 @@
 import L from 'leaflet';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Marker } from 'react-leaflet';
+import christmasIcon from '../../assets/logo-natal_Parada.svg';
 import icon from '../../assets/marker.svg';
+import { christmasThemeEnabled } from '../../config/christmasSeason';
 import { useAnalytics } from '../../hooks/useAnalytics';
 import type { Parada } from '../../types/data.types';
 import { PopupCustomizado } from '../PopupCustomizado';
 
 // Ícone padrão para paradas
 const stationIcon = L.icon({
-  iconUrl: icon,
+  iconUrl: christmasThemeEnabled ? christmasIcon : icon,
   iconSize: [30, 30],
   iconAnchor: [15, 30],
   popupAnchor: [0, -30],
@@ -23,7 +25,7 @@ const stationIcon = L.icon({
 
 // Ícone destacado (quando parada é selecionada)
 const highlightedIcon = L.icon({
-  iconUrl: icon,
+  iconUrl: christmasThemeEnabled ? christmasIcon : icon,
   iconSize: [40, 40],
   iconAnchor: [20, 40],
   popupAnchor: [0, -40],
