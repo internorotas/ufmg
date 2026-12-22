@@ -7,6 +7,8 @@ import { ArrowLeft, Menu } from 'lucide-react';
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { tv, type VariantProps } from 'tailwind-variants';
 import logo from '../assets/logo-horizontal-transparente.svg';
+import christmasLogo from '../assets/logo-natal-horizontal.svg';
+import { christmasThemeEnabled } from '../config/christmasSeason';
 import { useRotasSelection } from '../contexts/RotasContext';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { useLinhasFilter } from '../hooks/useLinhasFilter';
@@ -291,7 +293,7 @@ export const MenuLateral = React.memo(function MenuLateral({
         >
           <div className="rounded-xl bg-brand-primary px-4 py-2 shadow-lg backdrop-blur-sm">
             <img
-              src={logo}
+              src={christmasThemeEnabled ? christmasLogo : logo}
               alt="Logo Interno Rotas"
               className="h-5 w-auto"
               width="115"
@@ -362,7 +364,13 @@ export const MenuLateral = React.memo(function MenuLateral({
           className="flex shrink-0 items-center justify-between bg-brand-primary p-2 shadow-sm"
         >
           <div className="flex flex-1 items-center justify-center">
-            <img src={logo} alt="Logo Interno Rotas" className="h-6" width="138" height="24" />
+            <img
+              src={christmasThemeEnabled ? christmasLogo : logo}
+              alt="Logo Interno Rotas"
+              className="h-6"
+              width="138"
+              height="24"
+            />
           </div>
 
           <div className="flex items-center gap-2">

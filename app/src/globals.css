@@ -66,7 +66,6 @@ body,
   --color-neutral-text: var(--neutral-text);
 
   /* Cores da Marca (Preservadas) */
-  /* --color-brand-primary: #f00631; */ /* Vermelho Natal  */
   --color-brand-primary: #2c0eeb; /* Azul Elétrico */
   --color-brand-secondary: #ecdcc4; /* Bege Areia */
   --color-brand-accent: #ffa400; /* Laranja Âmbar */
@@ -548,4 +547,13 @@ body {
 .text-sm-medium {
   font-size: 15px;
   line-height: 1.4;
+}
+
+/* Edição natalina da UFMG; preserva as cores semânticas e as das linhas. */
+:root[data-season="christmas"] {
+  --color-brand-primary: #b31535;
+}
+
+:root[data-season="christmas"]:not(.dark) {
+  --sidebar-background: #faf2e8;
 }

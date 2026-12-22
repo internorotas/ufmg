@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import './globals.css';
 
 import { App } from './App';
+import { applyChristmasDocumentTheme } from './config/christmasSeason';
 
 const SW_RELOAD_GUARD_KEY = 'ufmg:sw-reload-build-id';
 const UPDATE_STATUS_REGION_ID = 'app-update-status';
@@ -142,6 +143,8 @@ const rootElement = document.getElementById('root');
 if (!rootElement) {
   throw new Error('Elemento #root não encontrado para inicializar a aplicação.');
 }
+
+applyChristmasDocumentTheme();
 
 createRoot(rootElement).render(
   <StrictMode>
